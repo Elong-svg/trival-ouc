@@ -20,7 +20,7 @@ export function campus(){
     <article class="vista"><span>${icon('pin')}中国海洋大学 · 鱼山校区</span>
     <h1>研学工作台</h1></article>
     <div class="entries">${Object.entries(entries).map(([r,[s,heading,description,image]])=>link('/'+r,
-      `<div class="entry-art"><img src="/images/campus/${image}.webp" alt=""><i>${icon(s)}</i></div>
+      `<div class="entry-art"><img src="/images/thumbs/${image}.webp" alt=""><i>${icon(s)}</i></div>
       <div class="entry-copy"><h2>${roles[r]}${icon('right')}</h2><p>${heading}</p><small>${description}</small></div>`,'entry')).join('')}</div></main>`;
 }
 
@@ -30,7 +30,7 @@ export function login(users){
   return `<main class="access">
     <div class="access-top">${brand()}${link('/campus',icon('left')+'研学工作台','soft')}</div>
     <div class="access-card">
-      <div class="access-art"><img src="/images/campus/whale-sky.webp" alt="鲸跃鱼山主题插画" fetchpriority="high">
+      <div class="access-art"><img src="/images/campus/whale-sky.webp" srcset="/images/thumbs/whale-sky.webp 648w, /images/campus/whale-sky.webp 936w" sizes="(max-width: 600px) 75vw, 750px" alt="鲸跃鱼山主题插画" fetchpriority="high">
         <div><span>${icon('pin')}中国海洋大学 · 鱼山校区</span><h2>小探研学课堂</h2></div>
       </div>
       <div class="login">

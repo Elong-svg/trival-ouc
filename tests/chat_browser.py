@@ -132,6 +132,15 @@ def exercise(browser, base, platform, width):
             answer.get_by_role('button', name='复制代码').click()
             assert page.evaluate('navigator.clipboard.readText()').startswith('记录内容内容内容')
 
+        expect(select('.history-item')).to_have_count(1)
+        page.evaluate("""() => {
+            window.readAll = 0;
+            const read = IDBObjectStore.prototype.getAll;
+            IDBObjectStore.prototype.getAll = function (...args) {
+                if (this.name === 'conversations') window.readAll++;
+                return read.apply(this, args);
+            };
+        }""")
         send('断流')
         expect(rows.last.locator('.generation-status')).to_have_text('AI 回复中断，请重新生成')
         expect(rows.last.locator('.message-content')).to_have_text('已经收到部分回答')
@@ -152,6 +161,8 @@ def exercise(browser, base, platform, width):
         expect(rows.last.locator('.generation-status')).to_have_text('已停止生成')
         expect(rows.last.get_by_role('button', name='重试')).to_be_visible()
         unblock.set()
+        expect(select('.history-item')).to_have_count(1)
+        assert page.evaluate('window.readAll') == 0, 'sending reloaded the entire history'
 
         page.reload()
         if mobile:

@@ -63,7 +63,7 @@ def exercise(browser, base, width, height, compact):
     page.route('**/api/chat', mock_chat)
     if width == 390:
         hero_request = []
-        page.route('**/images/hero-banner.jpg', lambda route: hero_request.append(route), times=1)
+        page.route('**/images/campus/lake.webp', lambda route: hero_request.append(route), times=1)
         page.goto(base, wait_until='domcontentloaded')
         page.locator('#hamburger-btn').tap()
         expect(page.locator('#sidebar-close')).to_be_visible()

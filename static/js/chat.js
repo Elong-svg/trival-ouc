@@ -502,14 +502,14 @@ class ChatManager {
     }
     this.historyUnsaved = false;
     try {
-      await storage.saveConversation({
+      const account = storage.historyAccount;
+      const summary = {
         id,
         title: this.messages[0]?.content?.slice(0, 30) || '新对话',
-        messages: [...this.messages],
-        createdAt: this.createdAt,
         updatedAt: new Date().toISOString()
-      });
-      await sidebar.loadHistoryList();
+      };
+      await storage.saveConversation({ ...summary, messages: [...this.messages], createdAt: this.createdAt });
+      if (account === storage.historyAccount) await sidebar.updateConversation(summary);
     } catch {
       if (this.currentConversationId === id) this.showToast('浏览器无法保存本次对话');
     }

@@ -105,7 +105,7 @@ section,.stats {box-shadow:var(--lift)}
 .stat>svg {margin-left:auto;width:16px;color:var(--sub)}
 .stat:hover {background:var(--panel);box-shadow:var(--lift);border-color:#90b4e4}
 .stat:has(.red) {background:linear-gradient(115deg,#ff797910,transparent),var(--panel)}
-[data-role=operations] .stat:last-child {background:linear-gradient(100deg,#0a294bf7,#17365387),url('/images/campus/evening.webp') center/cover;color:white}
+[data-role=operations] .stat:last-child {background:linear-gradient(100deg,#0a294bf7,#17365387),url('/images/thumbs/evening.webp') center/cover;color:white}
 [data-role=operations] .stat:last-child small,[data-role=operations] .stat:last-child>svg {color:white}
 [data-role=operations] .stat:last-child .bubble {background:#ffffff24;color:white}
 .stat b {font-size:26px;font-variant-numeric:tabular-nums}
@@ -239,8 +239,8 @@ dialog p,.login p {color:var(--sub);font-size:14px}
 .ask h2 {font-size:23px}
 .ask p {font-size:13px;font-weight:500}
 .ask img {position:absolute;bottom:0;right:0;width:43%;height:96%;object-fit:contain;object-position:bottom;mix-blend-mode:multiply}
-.exp-tour {background:linear-gradient(#0a253b45,#0a253bb5),url('/images/campus/tower.webp') center/cover}
-.exp-map {background:linear-gradient(#0a253b45,#0a253bb5),url('/images/campus/classic.webp') center/cover}
+.exp-tour {background:linear-gradient(#0a253b45,#0a253bb5),url('/images/thumbs/tower.webp') center/cover}
+.exp-map {background:linear-gradient(#0a253b45,#0a253bb5),url('/images/thumbs/classic.webp') center/cover}
 /* Keep the printed borders on the campus photographs outside the frame. */
 .vista,.family-cover,.cover.classic,.exp-tour,.exp-map {position:relative;isolation:isolate;overflow:hidden}
 :is(.vista,.family-cover,.cover.classic,.exp-tour,.exp-map)::before {content:"";position:absolute;inset:-8%;background:inherit;z-index:-1}

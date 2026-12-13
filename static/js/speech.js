@@ -2,10 +2,11 @@ let active = null;
 
 export function stopSpeech() {
   if (!active) return;
-  const { controller, audio, url, button, label } = active;
+  const { controller, audio, url, button, label, utterance } = active;
   active = null;
   controller.abort();
   audio?.pause();
+  if (utterance) window.speechSynthesis.cancel();
   if (url) URL.revokeObjectURL(url);
   button.classList.remove('speaking', 'playing');
   if (button.hasAttribute('aria-pressed')) button.setAttribute('aria-pressed', 'false');
@@ -23,12 +24,30 @@ export async function toggleSpeech(content, button, onError, { plainText = false
   active = session;
   button.classList.add(label ? 'playing' : 'speaking');
   if (button.hasAttribute('aria-pressed')) button.setAttribute('aria-pressed', 'true');
-  if (label) button.textContent = '🔊 播放中...';
+  if (label) button.textContent = '正在准备…';
   const fail = () => {
     if (active !== session) return;
     stopSpeech();
     onError('语音合成或播放失败，请重试');
   };
+  const finish = () => { if (active === session) stopSpeech(); };
+  const fallback = () => {
+    if (active !== session || session.utterance) return;
+    if (!window.speechSynthesis || !window.SpeechSynthesisUtterance) return fail();
+    try {
+      session.audio?.pause();
+      const speech = new window.SpeechSynthesisUtterance(text);
+      speech.lang = 'zh-CN';
+      speech.onend = finish;
+      speech.onerror = fail;
+      session.utterance = speech;
+      if (label) button.textContent = '停止朗读';
+      window.speechSynthesis.speak(speech);
+    } catch {
+      fail();
+    }
+  };
+  const timeout = setTimeout(() => session.controller.abort(), 15000);
   try {
     const response = await fetch('/api/tts', {
       method: 'POST', headers: { 'Content-Type': 'application/json' },
@@ -39,10 +58,13 @@ export async function toggleSpeech(content, button, onError, { plainText = false
     if (active !== session) return;
     session.url = URL.createObjectURL(blob);
     session.audio = new Audio(session.url);
-    session.audio.onended = () => { if (active === session) stopSpeech(); };
-    session.audio.onerror = fail;
+    session.audio.onended = finish;
+    session.audio.onerror = fallback;
+    if (label) button.textContent = '停止朗读';
     await session.audio.play();
   } catch {
-    fail();
+    fallback();
+  } finally {
+    clearTimeout(timeout);
   }
 }

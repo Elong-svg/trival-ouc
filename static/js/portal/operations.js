@@ -4,8 +4,8 @@ import {actions,btn,bubble,childPicker,columns,courseRow,empty,esc,field,form,ic
 const product = pid=>db.products.find(p=>p.id===pid);
 const orderNo = o=>'YX'+String(o.id).padStart(5,'0');
 const photos = {guide:'手册',postcards:'明信片',journal:'笔记本',tote:'帆布袋',pins:'徽章',cup:'陶瓷杯'};
-const picture = p=>Object.hasOwn(photos,p.artwork)?
-  `<img src="/images/goods/${p.artwork}.webp" alt="${esc(p.title)}概念图">`:bubble('bag');
+const picture = (p,full=false)=>Object.hasOwn(photos,p.artwork)?
+  `<img src="/images/${full?'goods':'thumbs'}/${p.artwork}.webp" alt="${esc(p.title)}概念图">`:bubble('bag');
 const orderRow = o=>{
   const p=product(o.product);
   return link('orders/'+o.id,`<div class="product-mini">${picture(p)}</div>
@@ -54,7 +54,7 @@ function productView(p) {
   const control=ops?btn('listing:'+id,p.listed?'下架':'上架'):
     active?link('orders/'+active.id,'查看购买意向','primary'):btn('request:'+id,'请家长确认','primary',!p.listed||!p.stock);
   return `<section class="product-view">
-    <div class="still">${picture(p)}</div>
+    <div class="still">${picture(p,true)}</div>
     <div class="spec">${stateLabel(p)}<h1>${esc(p.title)}</h1><p>${esc(p.description)}</p>
       <div class="price">${money(p.price)}</div>
       ${row('可用库存',null,p.stock+' 件',bubble('box'))}

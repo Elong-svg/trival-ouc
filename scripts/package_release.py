@@ -56,11 +56,15 @@ def optimize_images(images):
     for photo in images.rglob('*'):
         if photo.suffix not in ('.jpg', '.webp') or photo.stat().st_size < 95000:
             continue
-        width = 1280 if photo.parent.name == 'campus' or photo.name == 'hero-banner.jpg' else 800
-        codec = ['-c:v', 'libwebp', '-quality', '78'] if photo.suffix == '.webp' else ['-q:v', '5']
+        width = 936 if photo.parent.name == 'campus' else 800
+        if photo.name in ('hero-banner.jpg', 'panorama.webp'):
+            width = 1280
+        height = 560 if photo.parent.name == 'spots' else width
+        codec = ['-c:v', 'libwebp', '-quality', '70', '-compression_level', '5'] if photo.suffix == '.webp' else ['-q:v', '5']
         smaller = photo.with_stem('compressed-' + photo.stem)
         subprocess.run(['ffmpeg', '-loglevel', 'error', '-nostdin', '-i', photo, '-vf',
-                        f"scale='min({width},iw)':-2:flags=lanczos", *codec, '-frames:v', '1', smaller],
+                        f"scale='min({width},iw)':'min({height},ih)':force_original_aspect_ratio=decrease:flags=lanczos",
+                        *codec, '-frames:v', '1', smaller],
                        check=True)
         if smaller.stat().st_size < photo.stat().st_size:
             smaller.replace(photo)
@@ -84,7 +88,7 @@ def main():
         source.unlink()
         bundle(work / 'static')
         optimize_images(work / 'static' / 'images')
-        (work / 'REVISION').write_text(revision + '\n', encoding='ascii')
+        (work / 'REVISION').write_text(revision + '\n', encoding='ascii', newline='\n')
         with tarfile.open(archive, 'w:gz', compresslevel=3) as tar:
             for path in sorted(work.rglob('*')):
                 if path.is_file():

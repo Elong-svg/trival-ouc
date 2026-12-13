@@ -36,7 +36,7 @@ export const stats = items=>`<div class="stats">${items.map(([label,n,to,symbol,
   link(to,`${bubble(symbol,tone)}<div><small>${label}</small><b>${n}</b></div>${icon('right')}`,'stat')).join('')}</div>`;
 export const when = c=>c.date+' · '+c.start_time+' · '+route(c).estimatedTime+' 分钟';
 export const courseRow = c=>row(c.title,when(c), state((teacher || ops?null:mine(c)?.status)||c.stage),
-  `<span class="thumb"><img src="/images/${photo(c)}" alt=""></span>`,'courses/'+c.id);
+  `<span class="thumb"><img src="/images/thumbs/${route(c).id}.webp" alt=""></span>`,'courses/'+c.id);
 export const list = (items,fn,hint='暂无记录')=>items.map(fn).join('') || empty(hint);
 export const field = (label,key,value='',type='text',max=60)=>`<label>${label}<input required name="${key}" type="${type}" maxlength="${max}" value="${esc(value)}"></label>`;
 export const memo = (label,key,value='',max=1200)=>`<label>${label}<textarea name="${key}" required rows="5" maxlength="${max}">${esc(value)}</textarea></label>`;

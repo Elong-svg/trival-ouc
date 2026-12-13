@@ -338,7 +338,7 @@ def exercise(browser,base,width):
     go(p,'/parent/orders/1')
     expect(p.locator('.title')).to_contain_text('已领取')
     snap(p,'order')
-    expect(p.locator('.order-product img')).to_have_attribute('src','/images/goods/guide.webp')
+    expect(p.locator('.order-product img')).to_have_attribute('src','/images/thumbs/guide.webp')
     go(o,'/operations/shop')
     expect(o.locator('.goods img')).to_have_count(6)
     click(o,'a[href="/operations/shop?show=off"]')
