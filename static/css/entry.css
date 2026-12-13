@@ -92,7 +92,7 @@
 }
 @media(max-width:740px){
   .hub {padding-block:max(14px,env(safe-area-inset-top)) max(18px,env(safe-area-inset-bottom));gap:14px}
-  .hub .vista {min-height:clamp(176px,30svh,335px)}
+  .hub .vista {min-height:clamp(176px,29svh,335px)}
   .hub .entry-art {height:clamp(95px,18svh,190px)}
   .hub .entry-copy {padding:12px 8px 13px}
 }
@@ -102,6 +102,8 @@
   .keyboard-open .mobile {display:none}
 }
 @media(max-width:850px) and (max-height:735px){
+  .hub .vista {min-height:clamp(136px,25svh,176px);padding-bottom:33px}
+  .hub .entry-art {height:clamp(78px,16svh,120px)}
   .access {padding-top:10px;gap:10px}
   .access-art {height:clamp(110px,25svh,168px)}
   .login {padding-block:14px 18px}
