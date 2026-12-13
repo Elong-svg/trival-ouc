@@ -48,6 +48,7 @@ def exercise(browser, base, width, height):
         page.goto(base + "/map.html")
         expect(page.locator(".map-fallback")).to_be_visible()
         expect(page.locator("#search-btn")).to_be_disabled()
+        expect(page.get_by_role("button", name="重试地图")).to_be_visible()
         assert page.evaluate("document.documentElement.scrollWidth") == width
 
         cards = page.locator(".scenic-card")
@@ -97,6 +98,16 @@ def exercise(browser, base, width, height):
         expect(page.locator(".info-card-progress-text")).to_have_text("6/6")
         activate(page.locator("#prev-btn"))
         expect(page.locator(".info-card-progress-text")).to_have_text("5/6")
+        assert page.locator(".map-fallback").evaluate("""notice => {
+            const rect = notice.getBoundingClientRect();
+            const info = document.querySelector('#route-info-card').getBoundingClientRect();
+            const footer = document.querySelector('#bottom-nav').getBoundingClientRect();
+            return (info.right <= rect.left || info.bottom <= rect.top) && rect.bottom <= footer.top;
+        }""")
+        with page.expect_request("**/api/map-config"):
+            activate(page.get_by_role("button", name="重试地图"))
+        expect(page.get_by_role("button", name="重试地图")).to_be_visible()
+        expect(page.locator(".info-card-spot-name")).to_have_text("一多楼")
 
         activate(page.locator("#report-btn"))
         expect(page.locator(".report-stats")).to_contain_text("2/6")
@@ -326,6 +337,28 @@ def amap_loading(browser, base):
                 page.clock.fast_forward(16000)
                 expect(page.locator(".map-fallback")).to_be_visible()
                 expect(page.locator("#search-btn")).to_be_disabled()
+                page.locator("#scenic-search").fill("六二楼")
+                page.get_by_role("button", name="重试地图").click()
+                expect(page.locator("#search-btn")).to_be_enabled()
+                expect(page.locator(".scenic-card:visible h3")).to_have_text(["六二楼"])
+                expect(page.locator(".map-fallback")).to_have_count(0)
+
+                def disconnected(route):
+                    route.abort()
+
+                page.route("**/api/map-config", disconnected)
+                page.goto(base + "/?view=tour", wait_until="domcontentloaded")
+                page.locator('[data-grade="middle_school"]').click()
+                page.locator(".route-card").first.click()
+                page.locator(".arrive-spot-item").first.click()
+                page.get_by_role("searchbox", name="搜索沿途景点").fill("一多")
+                page.get_by_role("button", name="一多楼", exact=True).click()
+                expect(page.get_by_role("button", name="重试地图")).to_be_visible()
+                page.unroute("**/api/map-config", disconnected)
+                page.get_by_role("button", name="重试地图").click()
+                expect(page.locator("#amap-container")).to_have_attribute("data-map-state", "ready")
+                expect(page.locator(".info-card-progress-text")).to_have_text("5/6")
+                expect(page.locator(".info-card-spot-name")).to_have_text("一多楼")
             else:
                 page.clock.fast_forward(500)
                 expect(page.locator('[data-map-rendered="yes"]')).to_be_visible()
@@ -359,7 +392,7 @@ def amap_loading(browser, base):
             assert not errors, errors
         finally:
             page.close()
-    print("Delayed map SDK, optional plugin failure and expired script callback passed")
+    print("Delayed map SDK, optional plugin failure, expired callbacks and retry passed")
 
 
 def main():
@@ -371,7 +404,7 @@ def main():
         with sync_playwright() as playwright:
             browser = playwright.chromium.launch()
             base = f"http://127.0.0.1:{server.server_port}"
-            for width, height in [(320, 568), (390, 844), (1366, 900)]:
+            for width, height in [(320, 480), (320, 568), (390, 844), (568, 320), (1366, 900)]:
                 exercise(browser, base, width, height)
             tour_chat(browser, base)
             classroom_expiry(browser, base)

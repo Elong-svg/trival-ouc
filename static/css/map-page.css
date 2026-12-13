@@ -324,6 +324,16 @@ body.campus-map {
 
 .map-fallback strong { color: var(--map-ink); font-size: 16px; }
 .map-fallback p { font-size: 14px; }
+.map-fallback button {
+  min-height: 44px;
+  padding-inline: 12px;
+  border-radius: 12px;
+  margin-right: 8px;
+  background: var(--map-accent);
+  color: #fff;
+  font-size: 14px;
+  font-weight: 650;
+}
 .map-fallback a:hover { text-decoration: underline; }
 
 .map-footer { margin: 20px 0 0; padding: 0 0 max(16px, env(safe-area-inset-bottom)); }

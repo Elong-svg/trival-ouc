@@ -495,7 +495,7 @@ class TourGuide {
       status.textContent = '正在加载实时地图…';
       container.replaceChildren(status);
     } else {
-      mapUnavailable(container);
+      mapUnavailable(container, () => this._loadRouteMap(this.tourSession));
     }
     const photo = document.createElement('img');
     photo.alt = '';

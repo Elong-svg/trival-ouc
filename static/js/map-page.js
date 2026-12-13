@@ -50,7 +50,15 @@ const button = document.getElementById('search-btn');
 const input = document.getElementById('search-input');
 const feedback = document.getElementById('map-feedback');
 
-loadMap().then(sdk => {
+const loading = mapContainer.querySelector('.map-loading');
+
+function startMap() {
+  mapContainer.dataset.mapState = 'loading';
+  mapContainer.replaceChildren(loading);
+  loadMap().then(showMap).catch(() => mapUnavailable(mapContainer, startMap));
+}
+
+function showMap(sdk) {
   mapContainer.replaceChildren();
   const map = new sdk.Map('amap-container', {
     zoom: 17,
@@ -119,4 +127,6 @@ loadMap().then(sdk => {
     feedback.hidden = false;
     feedback.textContent = '高德地点搜索暂不可用，可以筛选校内景点。';
   });
-}).catch(() => mapUnavailable(mapContainer));
+}
+
+startMap();

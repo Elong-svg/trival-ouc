@@ -12,7 +12,7 @@ async function mapKey() {
   const controller = new AbortController();
   const timeout = setTimeout(() => controller.abort(), 15000);
   try {
-    const response = await fetch('/api/map-config', { signal: controller.signal });
+    const response = await fetch('/api/map-config', { signal: controller.signal, priority: 'high' });
     if (!response.ok) throw new Error('地图配置暂不可用');
     const { key } = await response.json();
     if (!key) throw new Error('地图未配置');
@@ -89,14 +89,18 @@ export function observeMapTiles(map, container, onReady) {
   });
 }
 
-export function mapUnavailable(container) {
+export function mapUnavailable(container, retry) {
   container.dataset.mapState = 'unavailable';
   const message = document.createElement('div');
   message.className = 'map-fallback';
   message.innerHTML = `
     <strong>实时地图暂不可用</strong>
     <p role="status">校内景点仍可浏览。</p>
-    <a href="${amapPlaceUrl()}">在高德查看鱼山校区 <span aria-hidden="true">↗</span></a>
+    <div>
+      <button type="button">重试地图</button>
+      <a href="${amapPlaceUrl()}" aria-label="在高德查看鱼山校区">打开高德 <span aria-hidden="true">↗</span></a>
+    </div>
   `;
+  message.querySelector('button').addEventListener('click', retry, { once: true });
   container.replaceChildren(message);
 }
