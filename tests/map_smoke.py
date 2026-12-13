@@ -258,7 +258,7 @@ def amap_loading(browser, base):
           destroy() { this.container.replaceChildren(); }
         }
         const mode = new URL(location.href).searchParams.get('fixture');
-        const delay = mode === 'expired-script' ? 45000 : 500;
+        const delay = mode === 'expired-script' ? 60000 : 500;
         window.amapFixtureStarted = true;
         window.mapControls = [];
         window.AMap = {Map: MapStub};
@@ -296,20 +296,32 @@ def amap_loading(browser, base):
     for fixture in ("ready", "missing-search", "expired-script"):
         page = browser.new_page()
         errors = []
+        delayed_config = []
         page.on("pageerror", lambda error: errors.append(str(error)))
         page.add_init_script("delete AbortSignal.timeout;")
         page.route("https://**/*", lambda route: route.abort())
-        page.route("**/api/map-config", lambda route: route.fulfill(json={"key": "fixed-test"}))
+
+        def map_config(route):
+            if fixture == "ready" and not delayed_config:
+                delayed_config.append(route)
+            else:
+                route.fulfill(json={"key": "fixed-test"})
+
+        page.route("**/api/map-config", map_config)
         page.route("https://webapi.amap.com/maps?**", lambda route: route.fulfill(
             content_type="application/javascript", body=fake_sdk))
         try:
             page.clock.install()
-            page.goto(base + "/map.html?fixture=" + fixture, wait_until="domcontentloaded")
+            with page.expect_request("**/api/map-config"):
+                page.goto(base + "/map.html?fixture=" + fixture, wait_until="domcontentloaded")
+            if fixture == "ready":
+                page.clock.fast_forward(7000)
+                delayed_config[0].fulfill(json={"key": "fixed-test"})
             page.wait_for_function("window.amapFixtureStarted === true")
             expect(page.locator("#search-btn")).to_be_disabled()
             expect(page.locator(".map-loading")).to_be_visible()
             if fixture == "expired-script":
-                page.clock.fast_forward(30000)
+                page.clock.fast_forward(45000)
                 expect(page.locator(".map-fallback")).to_be_visible()
                 page.clock.fast_forward(16000)
                 expect(page.locator(".map-fallback")).to_be_visible()

@@ -41,7 +41,7 @@ async function loadSDK() {
         reject(new Error(message));
       }
     };
-    const timeout = setTimeout(() => finish(null, '地图加载超时'), 30000);
+    const timeout = setTimeout(() => finish(null, '地图加载超时'), 45000);
     window[callback] = () => finish(readySDK(), '地图组件尚未初始化');
     script.onload = () => {
       const sdk = readySDK();
@@ -63,7 +63,7 @@ export function loadMap() {
 export function loadMapPlugin(sdk, name) {
   if (typeof sdk[name] === 'function') return Promise.resolve(sdk[name]);
   return new Promise((resolve, reject) => {
-    const timeout = setTimeout(() => reject(new Error('地图功能加载超时')), 12000);
+    const timeout = setTimeout(() => reject(new Error('地图功能加载超时')), 30000);
     try {
       sdk.plugin('AMap.' + name, () => {
         clearTimeout(timeout);
