@@ -1,0 +1,19 @@
+name: yexplorer
+services:
+  db:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_USER: yexplorer
+      POSTGRES_PASSWORD: ${YX_DB_PASSWORD:?Set YX_DB_PASSWORD}
+      POSTGRES_DB: yexplorer
+    ports:
+      - "127.0.0.1:55436:5432"
+    volumes:
+      - research_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U yexplorer"]
+      interval: 3s
+      timeout: 3s
+      retries: 10
+volumes:
+  research_data:

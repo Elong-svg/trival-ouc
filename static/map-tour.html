@@ -1,0 +1,13 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>研学导游</title>
+  <script>
+    const parameters = new URLSearchParams(location.search);
+    location.replace(parameters.get('from') === 'map' ? './?view=tour&from=map' : './?view=tour');
+  </script>
+</head>
+<body><a href="./?view=tour">进入研学导游</a></body>
+</html>

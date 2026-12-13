@@ -2,8 +2,9 @@
 <html lang="zh-CN">
 <head>
   <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>YExplorer - 海大文旅AI助手</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover, interactive-widget=resizes-content">
+  <meta name="theme-color" content="#f8fafc">
+  <title>小探助手 · 中国海洋大学</title>
   <link rel="stylesheet" href="css/tokens.css">
   <link rel="stylesheet" href="css/reset.css">
   <link rel="stylesheet" href="css/layout.css">
@@ -11,18 +12,23 @@
   <link rel="stylesheet" href="css/chat.css">
   <link rel="stylesheet" href="css/input.css">
   <link rel="stylesheet" href="css/welcome.css">
+  <link rel="stylesheet" href="css/tour.css">
   <link rel="stylesheet" href="css/responsive.css">
+  <script type="module" src="js/main.js"></script>
 </head>
-<body>
-  <div class="app">
-    <aside class="sidebar" id="sidebar">
+<body class="assistant-page">
+  <div class="app assistant-app" id="assistant-app">
+    <aside class="sidebar assistant-sidebar" id="sidebar" aria-label="导航与历史对话">
       <div class="sidebar-header">
         <div class="user-profile">
-          <img class="user-avatar" src="images/AI助手形象.png" alt="AI助手">
+          <img class="user-avatar" src="images/campus/assistant.webp" alt="" width="44" height="44">
           <div class="user-info">
-            <div class="user-name">YExplorer</div>
-            <div class="user-status">小探——你的海大朋友</div>
+            <div class="user-name">小探助手</div>
+            <div class="user-status">中国海洋大学</div>
           </div>
+          <button class="mobile-icon-button sidebar-close" id="sidebar-close" type="button" aria-label="关闭菜单">
+            <svg width="21" height="21" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="m6 6 12 12M18 6 6 18" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>
+          </button>
         </div>
         <button class="new-chat-btn" id="new-chat-btn" aria-label="新建对话">
           <svg width="18" height="18" viewBox="0 0 18 18" fill="none" xmlns="http://www.w3.org/2000/svg">
@@ -31,35 +37,49 @@
           <span>新对话</span>
         </button>
       </div>
-      
-      <nav class="sidebar-nav">
-        <a href="#video-modal" class="nav-item" id="video-nav">
-          <svg viewBox="0 0 18 18" fill="none" xmlns="http://www.w3.org/2000/svg">
-            <polygon points="6,3 14,9 6,15" fill="currentColor"/>
+
+      <nav class="sidebar-nav" aria-label="校园服务">
+        <a href="/classroom" class="nav-item" id="classroom-link" data-classroom-link="我的研学课堂" aria-label="我的研学课堂">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round">
+            <path d="M2 8l10-5 10 5-10 5zM6 10v6q6 5 12 0v-6M22 8v8"/>
           </svg>
-          <span>宣传片</span>
+          <span>我的研学课堂</span>
         </a>
-      </nav>
-      
-      <div class="sidebar-content">
-        <div class="history-section-title">历史对话</div>
-        <div class="history-list" id="history-list" role="list" aria-label="历史对话列表">
-        </div>
-      </div>
-      
-      <div class="sidebar-footer">
-        <a href="map.html" class="sidebar-link">
+        <a href="map-tour.html" class="nav-item" id="tour-link" data-tour-link>
           <svg viewBox="0 0 18 18" fill="none" xmlns="http://www.w3.org/2000/svg">
-            <path d="M3 5l5-1.5 5 1.5L18 3v12l-5 1.5-5-1.5L3 15V5z" stroke="currentColor" stroke-width="1.5" fill="none"/>
+            <path d="M9 2a5 5 0 00-5 5c0 3.5 5 9 5 9s5-5.5 5-9a5 5 0 00-5-5z" stroke="currentColor" stroke-width="1.5"/>
+            <circle cx="9" cy="7" r="2" stroke="currentColor" stroke-width="1.5"/>
+          </svg>
+          <span>研学导游</span>
+        </a>
+        <a href="map.html" class="nav-item">
+          <svg viewBox="0 0 18 18" fill="none" xmlns="http://www.w3.org/2000/svg">
+            <path d="m2.5 4.5 4-1.5 5 1.5 4-1.5v11l-4 1.5-5-1.5-4 1.5zM6.5 3v11m5-9.5v11" stroke="currentColor" stroke-width="1.4" stroke-linejoin="round"/>
           </svg>
           <span>地图指引</span>
         </a>
-        <a href="resources.html" class="sidebar-link">
+        <a href="resources.html" class="nav-item">
           <svg viewBox="0 0 18 18" fill="none" xmlns="http://www.w3.org/2000/svg">
             <path d="M4 3h10v12H4V3zm2 2v8m4-8v8" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/>
           </svg>
           <span>研学资源</span>
         </a>
+        <button class="nav-item" id="video-nav" type="button" aria-haspopup="dialog">
+          <svg viewBox="0 0 18 18" fill="none" aria-hidden="true">
+            <rect x="2.5" y="3.5" width="13" height="11" rx="2" stroke="currentColor" stroke-width="1.4"/>
+            <path d="m7.5 6.5 4 2.5-4 2.5z" fill="currentColor"/>
+          </svg>
+          <span>海大宣传片</span>
+        </button>
+      </nav>
+
+      <div class="sidebar-content">
+        <h2 class="history-section-title">历史对话</h2>
+        <p class="history-empty" id="history-empty" hidden>暂无历史对话</p>
+        <div class="history-list" id="history-list" role="list" aria-label="历史对话列表"></div>
+      </div>
+
+      <div class="sidebar-footer">
         <a href="contact.html" class="sidebar-link">
           <svg viewBox="0 0 18 18" fill="none" xmlns="http://www.w3.org/2000/svg">
             <path d="M3 5l6 4 6-4M3 5h12v8H3V5z" stroke="currentColor" stroke-width="1.5" fill="none"/>
@@ -68,90 +88,85 @@
         </a>
       </div>
     </aside>
-    
-    <main class="main-content" id="main-content">
-      <div class="mobile-header" id="mobile-header">
-        <button class="hamburger-btn" id="hamburger-btn" aria-label="打开菜单">
+
+    <div class="sidebar-overlay" id="sidebar-overlay" aria-hidden="true"></div>
+    <main class="main-content assistant-main" id="main-content" tabindex="-1">
+      <header class="mobile-header" id="mobile-header">
+        <button class="mobile-icon-button hamburger-btn" id="hamburger-btn" type="button" aria-label="打开菜单" aria-controls="sidebar" aria-expanded="false" disabled>
           <svg width="24" height="24" viewBox="0 0 24 24" fill="none">
             <path d="M3 6h18M3 12h18M3 18h18" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>
           </svg>
         </button>
-        <div class="mobile-header-title">
-          <div class="mobile-header-title-main">YExplorer</div>
-          <div class="mobile-header-subtitle">小探——你的海大朋友</div>
-        </div>
-      </div>
-      
-      <div class="sidebar-overlay" id="sidebar-overlay"></div>
-      
+        <div class="mobile-header-title">小探助手</div>
+        <button class="mobile-icon-button" id="mobile-new-chat-btn" type="button" aria-label="新建对话" disabled>
+          <svg width="23" height="23" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M14 4H6a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-8M12 12l1-4 5-5a2 2 0 0 1 3 3l-5 5-4 1Z" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round"/></svg>
+        </button>
+      </header>
+
       <div class="chat-container" id="chat-container">
         <div class="chat-window" id="chat-window" role="log" aria-live="polite" aria-label="对话区域">
         </div>
-        
+
         <div class="welcome-page" id="welcome-page">
           <div class="welcome-content">
-            <div class="welcome-logo">
-              <img src="images/logo-new.png" alt="中国海洋大学">
-            </div>
-            <h1 class="welcome-title">有什么我能帮你的吗？</h1>
-            <p class="welcome-subtitle">我是小探，中国海洋大学文旅AI助手，带你探索美丽海大</p>
-            
-            <div class="quick-prompts">
-              <button class="quick-prompt-card" data-prompt="介绍一下海大的校园景点">校园景点推荐</button>
-              <button class="quick-prompt-card" data-prompt="如何使用地图导航功能">地图导航指南</button>
-              <button class="quick-prompt-card" data-prompt="有哪些研学资源推荐">研学资源推荐</button>
-              <button class="quick-prompt-card" data-prompt="帮我规划一条校园游览路线">校园路线规划</button>
-              <button class="quick-prompt-card" data-prompt="海大有什么特色美食">海大美食攻略</button>
-              <button class="quick-prompt-card" data-prompt="海大的历史文化介绍">海大历史文化</button>
-            </div>
-            
-            <div class="welcome-features">
-              <div class="feature-card">
-                <div class="feature-icon">
-                  <svg viewBox="0 0 20 20" fill="none" xmlns="http://www.w3.org/2000/svg">
-                    <path d="M10 2l2.5 5 5.5.8-4 3.9.9 5.3L10 14.5 5.1 17l.9-5.3-4-3.9 5.5-.8L10 2z" stroke="currentColor" stroke-width="1.5" fill="none"/>
-                  </svg>
-                </div>
-                <div class="feature-title">智能问答</div>
-                <div class="feature-desc">AI驱动的智能对话，解答你的所有问题</div>
-              </div>
-              <div class="feature-card">
-                <div class="feature-icon">
-                  <svg viewBox="0 0 20 20" fill="none" xmlns="http://www.w3.org/2000/svg">
-                    <path d="M3 5l7-2 7 2v10l-7 2-7-2V5z" stroke="currentColor" stroke-width="1.5" fill="none"/>
-                    <path d="M10 7v6M7 9l3 2 3-2" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/>
-                  </svg>
-                </div>
-                <div class="feature-title">校园导览</div>
-                <div class="feature-desc">虚拟校园导览，带你逛遍美丽海大</div>
-              </div>
-              <div class="feature-card">
-                <div class="feature-icon">
-                  <svg viewBox="0 0 20 20" fill="none" xmlns="http://www.w3.org/2000/svg">
-                    <path d="M4 4h12v12H4V4zm3 3v6m3-6v6m3-6v6" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/>
-                  </svg>
-                </div>
-                <div class="feature-title">研学资源</div>
-                <div class="feature-desc">丰富的研学资源，助力学习成长</div>
+            <div class="welcome-hero">
+              <img class="welcome-photo" src="images/hero-banner.jpg" fetchpriority="high" alt="">
+              <div class="welcome-intro">
+                <p class="welcome-university">中国海洋大学 · AI 研学助手</p>
+                <h1 class="welcome-title">你好，我是小探</h1>
+                <p class="welcome-subtitle">想了解海大，或是规划一次校园漫游？</p>
               </div>
             </div>
+            <nav class="welcome-links" aria-label="研学快捷入口">
+              <a href="/classroom" data-classroom-link="研学课堂">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linejoin="round" aria-hidden="true">
+                  <path d="m2 8 10-5 10 5-10 5zM6 10v6q6 5 12 0v-6m4-2v8"/>
+                </svg>
+                <span>研学课堂</span>
+              </a>
+              <a href="/?view=tour" data-tour-link>
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <circle cx="12" cy="12" r="9"/>
+                  <path d="m15.5 8.5-2 5-5 2 2-5z"/>
+                </svg>
+                <span>校园导游</span>
+              </a>
+              <a href="map.html">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linejoin="round" aria-hidden="true">
+                  <path d="m3.5 6 5.5-2 6 2 5.5-2v14L15 20l-6-2-5.5 2zM9 4v14m6-12v14"/>
+                </svg>
+                <span>景点地图</span>
+              </a>
+            </nav>
+            <section class="welcome-suggestions" aria-labelledby="welcome-suggestions-title">
+              <h2 id="welcome-suggestions-title">试着问我</h2>
+              <div class="quick-prompts">
+                <button class="quick-prompt-card" type="button" data-prompt="介绍一下海大的校园景点"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5l1.5-2h5L16 5h3a2 2 0 0 1 2 2v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V7a2 2 0 0 1 2-2z"/><circle cx="12" cy="12" r="4"/></svg>校园景点推荐</button>
+                <button class="quick-prompt-card" type="button" data-prompt="帮我规划一条校园游览路线"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="6" cy="6" r="3"/><circle cx="18" cy="18" r="3"/><path d="M9 6h8a3 3 0 0 1 0 6H7a3 3 0 0 0 0 6h8"/></svg>校园路线规划</button>
+                <button class="quick-prompt-card" type="button" data-prompt="海大的历史文化介绍"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 8l10-5 10 5v1H2zM5 12v5m5-5v5m4-5v5m5-5v5M2 20h20"/></svg>海大历史文化</button>
+                <button class="quick-prompt-card" type="button" data-prompt="有哪些研学资源推荐"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 6c-3-2-6-2-10-1v14c4-1 7-1 10 1 3-2 6-2 10-1V5c-4-1-7-1-10 1zm0 0v14"/></svg>研学资源推荐</button>
+                <button class="quick-prompt-card" type="button" data-prompt="海大有什么特色美食"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 3v6a3 3 0 0 0 6 0V3M7 3v18M19 3c-4 2-5 7-5 11h5m0-11v18"/></svg>海大美食攻略</button>
+                <button class="quick-prompt-card" type="button" data-prompt="如何使用地图导航功能"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M21 3 3 11l7.5 2.5L13 21z"/></svg>地图导航指南</button>
+              </div>
+            </section>
           </div>
         </div>
       </div>
-      
+
       <div class="input-area" id="input-area">
         <div class="input-container">
           <div class="input-wrapper">
             <!-- 附件展示区域（输入框上方） -->
             <div class="attachment-area" id="attachment-area"></div>
-            
+
             <div class="input-top">
               <textarea 
                 class="chat-input" 
                 id="user-input" 
-                placeholder="发消息或输入"/"选择技能" 
+                placeholder="给小探发消息"
                 rows="1"
                 aria-label="输入消息"
+                enterkeyhint="send"
               ></textarea>
               <div class="input-actions">
                 <button class="action-btn" id="voice-btn" aria-label="语音输入">
@@ -167,11 +182,11 @@
                 </button>
               </div>
             </div>
-            
+
             <!-- 隐藏的文件输入 -->
             <input type="file" id="image-input" accept="image/*" multiple style="display: none;">
             <input type="file" id="file-input" style="display: none;">
-            
+
             <div class="input-toolbar">
               <div class="toolbar-left">
                 <div class="age-selector-wrapper" id="age-selector">
@@ -179,7 +194,7 @@
                     <circle cx="8" cy="5" r="3" stroke="currentColor" stroke-width="1.5"/>
                     <path d="M3 13c0-2.5 2.2-4 5-4s5 1.5 5 4" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/>
                   </svg>
-                  <button class="age-selector-trigger" id="age-trigger">
+                  <button class="age-selector-trigger" id="age-trigger" type="button" aria-controls="age-dropdown" aria-expanded="false" disabled>
                     <span id="age-display">高中阶段</span>
                     <svg class="age-arrow" width="12" height="12" viewBox="0 0 12 12" fill="none">
                       <path d="M3 4.5L6 7.5L9 4.5" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
@@ -187,22 +202,22 @@
                   </button>
                   <div class="selected-subjects-display" id="selected-subjects-display"></div>
                   <div class="age-dropdown" id="age-dropdown">
-                    <div class="age-option" data-value="primary_1_3">小学低段</div>
-                    <div class="age-option" data-value="primary_4_6">小学高段</div>
-                    <div class="age-option" data-value="middle_school">初中阶段</div>
-                    <div class="age-option" data-value="high_school">高中阶段</div>
+                    <button class="age-option" type="button" data-value="primary_1_3" aria-pressed="false">小学低段</button>
+                    <button class="age-option" type="button" data-value="primary_4_6" aria-pressed="false">小学高段</button>
+                    <button class="age-option" type="button" data-value="middle_school" aria-pressed="false">初中阶段</button>
+                    <button class="age-option active" type="button" data-value="high_school" aria-pressed="true">高中阶段</button>
                     <div class="subject-popup" id="subject-popup">
                       <div class="subject-popup-header">
                         <h4>选择你的科目组合（可选）</h4>
                         <span class="subject-count-display">已选 0/3</span>
                       </div>
-                      <div class="subject-popup-options">
-                        <div class="subject-option" data-subject="历史">历史</div>
-                        <div class="subject-option" data-subject="物理">物理</div>
-                        <div class="subject-option" data-subject="生物">生物</div>
-                        <div class="subject-option" data-subject="地理">地理</div>
-                        <div class="subject-option" data-subject="化学">化学</div>
-                        <div class="subject-option" data-subject="政治">政治</div>
+                      <div class="subject-popup-options" aria-label="高中选考科目">
+                        <button class="subject-option" type="button" data-subject="历史" aria-pressed="false">历史</button>
+                        <button class="subject-option" type="button" data-subject="物理" aria-pressed="false">物理</button>
+                        <button class="subject-option" type="button" data-subject="生物" aria-pressed="false">生物</button>
+                        <button class="subject-option" type="button" data-subject="地理" aria-pressed="false">地理</button>
+                        <button class="subject-option" type="button" data-subject="化学" aria-pressed="false">化学</button>
+                        <button class="subject-option" type="button" data-subject="政治" aria-pressed="false">政治</button>
                       </div>
                       <div class="subject-popup-footer">
                         <button class="subject-confirm-btn" id="subject-confirm" disabled>确认选择</button>
@@ -211,7 +226,7 @@
                     </div>
                   </div>
                 </div>
-                <button class="toolbar-btn thinking-toggle-btn" id="thinking-toggle-btn" title="深度思考">
+                <button class="toolbar-btn thinking-toggle-btn" id="thinking-toggle-btn" type="button" aria-pressed="false">
                   <svg viewBox="0 0 16 16" fill="none" xmlns="http://www.w3.org/2000/svg">
                     <path d="M8 2a4 4 0 00-4 4c0 1.5.8 2.8 2 3.5V11a1 1 0 001 1h2a1 1 0 001-1V9.5A4 4 0 008 2z" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"/>
                     <path d="M6 13h4" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/>
@@ -219,28 +234,28 @@
                   <span>深度思考</span>
                 </button>
                 <div class="more-menu-wrapper">
-                  <button class="toolbar-btn" id="more-btn">
+                  <button class="toolbar-btn" id="more-btn" type="button" aria-expanded="false" aria-controls="more-menu">
                     <svg viewBox="0 0 16 16" fill="none" xmlns="http://www.w3.org/2000/svg">
                       <path d="M8 2v12M2 8h12" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/>
                     </svg>
-                    <span>更多</span>
+                    <span>附件</span>
                   </button>
                   <div class="more-menu" id="more-menu">
-                    <div class="more-menu-item" id="more-menu-image">
+                    <button class="more-menu-item" id="more-menu-image" type="button">
                       <svg viewBox="0 0 16 16" fill="none" xmlns="http://www.w3.org/2000/svg">
                         <rect x="2" y="2" width="12" height="12" rx="2" stroke="currentColor" stroke-width="1.5"/>
                         <circle cx="5.5" cy="5.5" r="1.5" fill="currentColor"/>
                         <path d="M2 11l3-3 2 2 3-4 4 5" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
                       </svg>
                       <span>图片</span>
-                    </div>
-                    <div class="more-menu-item" id="more-menu-file">
+                    </button>
+                    <button class="more-menu-item" id="more-menu-file" type="button">
                       <svg viewBox="0 0 16 16" fill="none" xmlns="http://www.w3.org/2000/svg">
                         <path d="M4 2h5l3 3v9a1 1 0 01-1 1H4a1 1 0 01-1-1V3a1 1 0 011-1z" stroke="currentColor" stroke-width="1.5"/>
                         <path d="M9 2v3h3" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
                       </svg>
                       <span>文件</span>
-                    </div>
+                    </button>
                   </div>
                 </div>
               </div>
@@ -251,50 +266,161 @@
       </div>
     </main>
   </div>
-  
-  <div class="video-modal" id="video-modal">
-    <div class="video-modal-backdrop"></div>
-    <div class="video-modal-container">
-      <div class="video-modal-header">
-        <div class="video-modal-title">
-          <svg class="video-modal-icon" width="24" height="24" viewBox="0 0 24 24" fill="none">
-            <polygon points="10,6 18,12 10,18" fill="currentColor"/>
-          </svg>
-          <div>
-            <h3>中国海洋大学宣传片</h3>
-            <p>领略百年海大的校园风光与人文底蕴</p>
-          </div>
-        </div>
-        <button class="video-modal-close" id="modal-close" aria-label="关闭">
-          <svg width="24" height="24" viewBox="0 0 24 24" fill="none">
-            <path d="M6 6l12 12M18 6L6 18" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>
-          </svg>
+
+  <!-- 研学导游视图 -->
+  <div class="tour-view" id="tour-view" style="display: none;">
+    <div class="tour-overlay" id="tour-overlay" style="display: none;"></div>
+
+    <!-- 顶部栏 -->
+    <div class="tour-topbar">
+      <button class="tour-topbar-btn" id="tour-back-btn" aria-label="返回">
+        <svg width="20" height="20" viewBox="0 0 20 20" fill="none"><path d="M12 4l-6 6 6 6" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+      </button>
+      <span class="tour-topbar-title">研学导游</span>
+      <button class="tour-topbar-btn" id="tour-menu-btn" aria-label="路线">
+        <svg width="20" height="20" viewBox="0 0 20 20" fill="none"><path d="M3 5h14M3 10h14M3 15h14" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+      </button>
+    </div>
+
+    <!-- 地址搜索栏 - 高德地图风格 -->
+    <div class="tour-search-bar">
+      <div class="tour-search-input-wrap">
+        <svg class="tour-search-icon" width="18" height="18" viewBox="0 0 18 18" fill="none"><circle cx="8" cy="8" r="5.5" stroke="currentColor" stroke-width="1.5"/><path d="M12 12l4 4" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg>
+        <input type="search" id="tour-search-input" placeholder="搜索鱼山景点" aria-label="搜索鱼山景点">
+        <button class="tour-search-clear" id="tour-search-clear" aria-label="清空搜索">
+          <svg width="12" height="12" viewBox="0 0 12 12" fill="none"><path d="M3 3l6 6M9 3l-6 6" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg>
         </button>
       </div>
-      <div class="video-modal-body">
-        <div class="video-wrapper">
-          <video controls id="promo-video" preload="metadata" poster="images/hero-banner.jpg">
-            <source src="images/333.mp4" type="video/mp4">
-            您的浏览器不支持视频标签。
-          </video>
-        </div>
+      <div class="tour-search-results" id="tour-search-results"></div>
+    </div>
+
+    <!-- 地图容器 -->
+    <div class="map-container"><div id="amap-container"></div></div>
+
+    <!-- 路线信息浮窗 -->
+    <div class="route-info-card" id="route-info-card" style="display: none;"></div>
+
+    <!-- 底部导航栏 -->
+    <div class="bottom-nav" id="bottom-nav" style="display: none;">
+      <button class="nav-btn" id="prev-btn" disabled>
+        <svg width="16" height="16" viewBox="0 0 16 16" fill="none"><path d="M10 4l-4 4 4 4" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+        <span>上一站</span>
+      </button>
+      <button class="nav-btn nav-btn-accent" id="guide-btn">
+        <svg width="16" height="16" viewBox="0 0 16 16" fill="none"><path d="M8 2a3 3 0 00-3 3v2a3 3 0 006 0V5a3 3 0 00-3-3z" stroke="currentColor" stroke-width="1.5"/><path d="M4 9a4 4 0 008 0" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg>
+        <span>AI讲解</span>
+      </button>
+      <button class="nav-btn" id="task-btn">
+        <svg width="16" height="16" viewBox="0 0 16 16" fill="none"><rect x="3" y="3" width="10" height="10" rx="2" stroke="currentColor" stroke-width="1.5"/><path d="M5.5 8l2 2 3-3" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg>
+        <span>任务</span>
+      </button>
+      <button class="nav-btn" id="next-btn">
+        <span>下一站</span>
+        <svg width="16" height="16" viewBox="0 0 16 16" fill="none"><path d="M6 4l4 4-4 4" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+      </button>
+      <button class="nav-btn" id="report-btn" title="查看报告">
+        <svg width="16" height="16" viewBox="0 0 16 16" fill="none"><rect x="3" y="2" width="10" height="12" rx="1.5" stroke="currentColor" stroke-width="1.5"/><path d="M6 5.5h4M6 8h4M6 10.5h2" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg>
+        <span>报告</span>
+      </button>
+    </div>
+
+    <!-- 路线选择抽屉 -->
+    <div class="route-drawer" id="route-drawer">
+      <div class="route-drawer-header">
+        <h3>选择研学路线</h3>
+        <button class="drawer-close-btn" id="route-drawer-close" aria-label="关闭">
+          <svg width="20" height="20" viewBox="0 0 20 20" fill="none"><path d="M6 6l8 8M14 6l-8 8" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+        </button>
       </div>
-      <div class="video-modal-footer">
-        <div class="video-modal-info">
-          <svg width="16" height="16" viewBox="0 0 16 16" fill="none">
-            <circle cx="8" cy="8" r="6" stroke="currentColor" stroke-width="1.5"/>
-            <path d="M8 5v3l2 1" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/>
-          </svg>
-          <span>视频时长约 5 分半</span>
+      <div class="route-list" id="route-list"></div>
+    </div>
+
+    <!-- AI聊天面板 -->
+    <div class="chat-drawer" id="chat-drawer">
+      <div class="tour-chat-header">
+        <h3 class="tour-chat-title">AI讲解</h3>
+        <button class="drawer-close-btn" id="chat-drawer-close" aria-label="关闭">
+          <svg width="20" height="20" viewBox="0 0 20 20" fill="none"><path d="M6 6l8 8M14 6l-8 8" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+        </button>
+      </div>
+      <div class="tour-chat-messages" id="chat-messages"></div>
+      <div class="tour-chat-input">
+        <input type="text" id="chat-input" placeholder="输入关于景点的问题...">
+        <button id="chat-send" aria-label="发送消息">
+          <svg width="18" height="18" viewBox="0 0 18 18" fill="none"><path d="M3 9l12-6-6 12-2-5-5-2z" fill="currentColor"/></svg>
+        </button>
+      </div>
+    </div>
+
+    <!-- 位置确认弹窗 -->
+    <div class="arrive-modal" id="arrive-modal">
+      <div class="arrive-modal-backdrop"></div>
+      <div class="arrive-modal-content">
+        <div class="arrive-modal-header">
+          <h3 class="arrive-title">你当前在哪个景点附近？</h3>
+          <button class="drawer-close-btn" id="arrive-modal-close" aria-label="关闭">
+            <svg width="20" height="20" viewBox="0 0 20 20" fill="none"><path d="M6 6l8 8M14 6l-8 8" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+          </button>
         </div>
-        <div class="video-modal-tags">
-          <span class="video-tag">校园风光</span>
-          <span class="video-tag">历史文化</span>
-          <span class="video-tag">海洋特色</span>
-        </div>
+        <div class="arrive-spot-list"></div>
+        <button class="arrive-skip-btn" id="locate-btn">📍 手动定位</button>
+      </div>
+    </div>
+
+    <!-- 行程报告弹窗 -->
+    <div class="report-modal" id="report-modal">
+      <div class="report-modal-backdrop" id="report-modal-backdrop"></div>
+      <div class="report-content"></div>
+    </div>
+  </div>
+
+  <dialog class="video-modal" id="video-modal" aria-labelledby="video-modal-title">
+    <div class="video-modal-header">
+      <h2 id="video-modal-title">中国海洋大学宣传片</h2>
+      <button class="mobile-icon-button" id="modal-close" type="button" aria-label="关闭宣传片" autofocus>
+        <svg width="21" height="21" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+          <path d="M6 6l12 12M18 6L6 18" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/>
+        </svg>
+      </button>
+    </div>
+    <div class="video-modal-body">
+      <video controls playsinline id="promo-video" preload="none" poster="images/hero-banner.jpg">
+        <source src="images/333.mp4" type="video/mp4">
+        您的浏览器不支持视频标签。
+      </video>
+    </div>
+  </dialog>
+
+  <!-- 年级选择弹窗 -->
+  <div class="grade-modal" id="grade-modal" style="display: none;">
+    <div class="grade-modal-backdrop"></div>
+    <div class="grade-modal-content">
+      <h2>选择你的年级</h2>
+      <p class="grade-modal-subtitle">我们将为你提供适合的学习内容</p>
+      <div class="grade-options">
+        <button class="grade-card" data-grade="primary_1_3">
+          <span class="grade-emoji">🎒</span>
+          <span class="grade-name">小学低段</span>
+          <span class="grade-desc">1-3年级</span>
+        </button>
+        <button class="grade-card" data-grade="primary_4_6">
+          <span class="grade-emoji">📚</span>
+          <span class="grade-name">小学高段</span>
+          <span class="grade-desc">4-6年级</span>
+        </button>
+        <button class="grade-card" data-grade="middle_school">
+          <span class="grade-emoji">🔬</span>
+          <span class="grade-name">初中阶段</span>
+          <span class="grade-desc">7-9年级</span>
+        </button>
+        <button class="grade-card" data-grade="high_school">
+          <span class="grade-emoji">🎓</span>
+          <span class="grade-name">高中阶段</span>
+          <span class="grade-desc">10-12年级</span>
+        </button>
       </div>
     </div>
   </div>
-  <script type="module" src="js/main.js"></script>
+
 </body>
 </html>

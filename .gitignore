@@ -33,3 +33,15 @@ api_key.py
 # 临时文件
 *.tmp
 temp/
+
+.venv/
+.env.*
+!.env.example
+uploads/
+.pytest_cache/
+.sisyphus/
+.workbuddy/
+
+# Local planning materials outside the web application
+/研探老师规划.docx
+/鱼山校区导游词主题整合.doc
