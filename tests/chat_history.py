@@ -70,7 +70,10 @@ def exercise(browser, base):
               started();
             });
           };
-          import('/js/chat.js').then(({default: chat}) => chat.initHistory({restored}));
+          if (restored) dispatchEvent(new PageTransitionEvent('pageshow', {persisted: true}));
+          else dispatchEvent(new StorageEvent('storage', {
+            key: 'yx.session.classroom', storageArea: sessionStorage
+          }));
         })""", restored)
 
     personal = new_page()
@@ -156,21 +159,29 @@ def exercise(browser, base):
     expect(s1_other_tab.locator('.message-user .message-content')).to_have_text('学生甲的私有观察')
     s1_other_tab.locator('#send-btn').click()
     expect(s1_other_tab.locator('.message-assistant .message-content')).to_have_count(2)
-    assert s1_other_tab.evaluate("""async () => {
-      const {default: storage} = await import('/js/storage.js');
-      return !(await storage.getConversation('same-local-id')).messages
-        .some(message => message.content === '切回页面时正在输入的草稿');
+    # Inspect the persisted record independently of the source or bundled module graph.
+    s1_other_tab.evaluate("""() => {
+      window.savedQuestions = () => new Promise((resolve, reject) => {
+        const open = indexedDB.open('YExplorerDB');
+        open.onerror = () => reject(open.error);
+        open.onsuccess = () => {
+          const db = open.result;
+          const store = db.transaction('classroomConversations').objectStore('classroomConversations');
+          const read = store.get(['s1', 'same-local-id']);
+          read.onerror = () => reject(read.error);
+          read.onsuccess = () => resolve(read.result?.messages.filter(m => m.role === 'user').map(m => m.content));
+          db.close();
+        };
+      });
     }""")
+    assert s1_other_tab.evaluate("savedQuestions()") == ['学生甲的私有观察']
     hold_identity_check(s1_other_tab, restored=True)
     expect(s1_other_tab.locator('#chat-window')).not_to_be_visible()
     expect(s1_other_tab.locator('#user-input')).not_to_be_visible()
     s1_other_tab.evaluate('window.finishIdentityCheck(false)')
     expect(s1_other_tab.locator('#chat-window')).to_be_visible()
-    s1_other_tab.wait_for_function("""async () => {
-      const {default: storage} = await import('/js/storage.js');
-      return (await storage.getConversation('same-local-id')).messages
-        .some(message => message.content === '切回页面时正在输入的草稿');
-    }""")
+    s1_other_tab.wait_for_function("async () => (await savedQuestions())?.length === 2")
+    assert s1_other_tab.evaluate("savedQuestions()") == ['学生甲的私有观察', '切回页面时正在输入的草稿']
 
     s1_other_tab.evaluate("""async () => {
       const key = 'yx.session.classroom';
