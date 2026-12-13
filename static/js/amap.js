@@ -1,44 +1,96 @@
 // Existing tour coordinates, shared by the two map views.
 export const OUC_CENTER = [120.3369, 36.0636];
 let loading;
+let loadAttempt = 0;
+
+function readySDK() {
+  const sdk = window.AMap;
+  return ['Map', 'Marker', 'Pixel', 'InfoWindow', 'Polyline', 'plugin'].every(name => typeof sdk?.[name] === 'function') ? sdk : null;
+}
+
+async function mapKey() {
+  const controller = new AbortController();
+  const timeout = setTimeout(() => controller.abort(), 15000);
+  try {
+    const response = await fetch('/api/map-config', { signal: controller.signal });
+    if (!response.ok) throw new Error('地图配置暂不可用');
+    const { key } = await response.json();
+    if (!key) throw new Error('地图未配置');
+    return key;
+  } finally {
+    clearTimeout(timeout);
+  }
+}
 
 async function loadSDK() {
-  const response = await fetch('/api/map-config', { signal: AbortSignal.timeout(6000) });
-  if (!response.ok) throw new Error('地图配置暂不可用');
-  const { key } = await response.json();
-  if (!key) throw new Error('地图未配置');
-  await new Promise((resolve, reject) => {
+  const key = await mapKey();
+  return new Promise((resolve, reject) => {
     const script = document.createElement('script');
-    const plugins = ['Scale', 'ToolBar', 'MapType', 'PlaceSearch', 'AutoComplete', 'Walking', 'Driving', 'Geolocation'];
-    const params = new URLSearchParams({ v: '2.0', key, plugin: plugins.map(p => 'AMap.' + p).join(',') });
+    const callback = 'yxAMapReady' + ++loadAttempt;
+    const params = new URLSearchParams({ v: '2.0', key, callback });
     script.src = 'https://webapi.amap.com/maps?' + params;
-    const fail = message => {
+    script.async = true;
+    const finish = (sdk, message) => {
       clearTimeout(timeout);
-      script.remove();
-      reject(new Error(message));
+      // The SDK can invoke the per-attempt callback even after its script was removed.
+      window[callback] = () => {};
+      script.onload = script.onerror = null;
+      if (sdk) resolve(sdk);
+      else {
+        script.remove();
+        reject(new Error(message));
+      }
     };
-    const timeout = setTimeout(() => fail('地图加载超时'), 10000);
+    const timeout = setTimeout(() => finish(null, '地图加载超时'), 30000);
+    window[callback] = () => finish(readySDK(), '地图组件尚未初始化');
     script.onload = () => {
-      clearTimeout(timeout);
-      if (window.AMap?.Map) resolve();
-      else fail('地图不可用');
+      const sdk = readySDK();
+      if (sdk) finish(sdk);
     };
-    script.onerror = () => fail('地图加载失败');
+    script.onerror = () => finish(null, '地图加载失败');
     document.head.appendChild(script);
   });
 }
 
 export function loadMap() {
-  if (window.AMap?.Map) return Promise.resolve();
-  loading ??= loadSDK().catch(error => { loading = null; throw error; });
+  if (loading) return loading;
+  const sdk = readySDK();
+  if (sdk) return Promise.resolve(sdk);
+  loading = loadSDK().catch(error => { loading = null; throw error; });
   return loading;
+}
+
+export function loadMapPlugin(sdk, name) {
+  if (typeof sdk[name] === 'function') return Promise.resolve(sdk[name]);
+  return new Promise((resolve, reject) => {
+    const timeout = setTimeout(() => reject(new Error('地图功能加载超时')), 12000);
+    try {
+      sdk.plugin('AMap.' + name, () => {
+        clearTimeout(timeout);
+        if (typeof sdk[name] === 'function') resolve(sdk[name]);
+        else reject(new Error('地图功能未初始化'));
+      });
+    } catch (error) {
+      clearTimeout(timeout);
+      reject(error);
+    }
+  });
 }
 
 export function amapPlaceUrl(keyword = '中国海洋大学鱼山校区') {
   return 'https://uri.amap.com/search?' + new URLSearchParams({ keyword, city: '青岛', callnative: '0' });
 }
 
+export function observeMapTiles(map, container, onReady) {
+  container.dataset.mapState = 'loading';
+  map.on('complete', () => {
+    container.dataset.mapState = 'ready';
+    onReady();
+  });
+}
+
 export function mapUnavailable(container) {
+  container.dataset.mapState = 'unavailable';
   const message = document.createElement('div');
   message.className = 'map-fallback';
   message.innerHTML = `

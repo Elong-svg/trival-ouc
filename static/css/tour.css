@@ -204,13 +204,17 @@
 .tour-map-note {
   position: absolute;
   z-index: 90;
-  inset: auto auto calc(75px + env(safe-area-inset-bottom, 0px)) 12px;
+  inset: auto auto calc(96px + env(safe-area-inset-bottom, 0px)) 12px;
   border-radius: 8px;
   padding: 5px 9px;
   background: #fff;
   color: #415b70;
   font-size: 12px;
   pointer-events: none;
+}
+
+.tour-view #amap-container :is(.amap-logo, .amap-copyright) {
+  bottom: calc(74px + env(safe-area-inset-bottom, 0px)) !important;
 }
 
 .map-locate-btn {

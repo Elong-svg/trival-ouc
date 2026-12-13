@@ -47,7 +47,7 @@ def exercise(browser, base, mobile):
               getCurrentPosition(cb) {cb('complete',{position:[1,2]})}
               destroy() {this.getContainer().replaceChildren()}
             }
-            window.AMap = new Proxy({plugin: (names, fn) => fn()}, {get: (t, k) => t[k] || Stub});
+            window.AMap = new Proxy({plugin: (names, fn) => fn()}, {get: (t, k) => k === 'then' ? undefined : t[k] || Stub});
             """))
 
     page.goto(base + "/api/health")

@@ -1,4 +1,4 @@
-import { loadMap, mapUnavailable } from './amap.js';
+import { loadMap, observeMapTiles, mapUnavailable } from './amap.js';
 import { SPOTS, ROUTES, CATEGORY_CONFIG, spotMatches } from './tour-data.js';
 import { TourMap } from './tour-map.js';
 import { TourChat } from './tour-chat.js';
@@ -182,7 +182,7 @@ class TourGuide {
       input.focus();
     };
     document.getElementById('tour-view').addEventListener('click', event => {
-      if (!event.target.closest('.tour-search-bar')) this._closeSearchResults();
+      if (!event.composedPath().includes(input.closest('.tour-search-bar'))) this._closeSearchResults();
     });
   }
 
@@ -205,12 +205,13 @@ class TourGuide {
   _renderSearchResults() {
     const results = document.getElementById('tour-search-results');
     const input = document.getElementById('tour-search-input');
+    const keyword = input.value.trim();
     this._closeSearchResults();
-    if (!input.value.trim() || !this.currentRoute || this.tourMap?.search) return;
+    if (!keyword || !this.currentRoute) return;
 
     this.currentRoute.spotIds.forEach((id, index) => {
       const spot = SPOTS[id];
-      if (!spotMatches(spot, input.value)) return;
+      if (!spotMatches(spot, keyword)) return;
       const button = document.createElement('button');
       button.type = 'button';
       button.textContent = spot.title || spot.name;
@@ -228,8 +229,50 @@ class TourGuide {
       empty.setAttribute('role', 'status');
       empty.textContent = '当前路线没有这个景点。';
       results.append(empty);
+      if (this.tourMap?.search) {
+        const search = document.createElement('button');
+        search.type = 'button';
+        search.textContent = '搜索青岛地点';
+        search.onclick = () => this._searchCityPlaces(keyword, results, input);
+        results.append(search);
+      }
     }
     results.hidden = false;
+  }
+
+  _searchCityPlaces(keyword, results, input) {
+    const map = this.tourMap;
+    if (!map?.search) return;
+    const status = document.createElement('p');
+    status.setAttribute('role', 'status');
+    status.textContent = '正在查询青岛地点…';
+    results.replaceChildren(status);
+    const complete = (state, response) => {
+      if (this.tourMap !== map || status.parentElement !== results) return;
+      const tips = state === 'complete' ? response?.tips?.filter(tip => tip.location) ?? [] : [];
+      if (tips.length === 0) {
+        status.textContent = state === 'complete' || state === 'no_data' ? '没有找到可定位的地点。' : '青岛地点搜索暂不可用，请稍后重试。';
+        return;
+      }
+      results.replaceChildren();
+      for (const tip of tips) {
+        const button = document.createElement('button');
+        button.type = 'button';
+        button.textContent = tip.name;
+        button.onclick = () => {
+          input.value = tip.name;
+          this._closeSearchResults();
+          input.blur();
+          map.showPoi(tip);
+        };
+        results.append(button);
+      }
+    };
+    try {
+      map.search.search(keyword, complete);
+    } catch {
+      complete('error');
+    }
   }
 
   _hideAllModals() {
@@ -399,41 +442,67 @@ class TourGuide {
 
   async _loadRouteMap(session) {
     const container = document.getElementById('amap-container');
-    container.replaceChildren();
+    const view = document.getElementById('tour-view');
+    this._showTourMapPreview(container, true);
     const locate = document.getElementById('locate-btn');
     const search = document.getElementById('tour-search-input');
     locate.disabled = true;
     locate.textContent = '地图加载中…';
     try {
-      if (!await this.mapReady) throw new Error('地图不可用');
+      await loadMap();
       if (this.tourSession !== session) return;
+      view.classList.remove('tour-offline');
+      container.replaceChildren();
       this.tourMap = new TourMap('amap-container');
+      const note = document.createElement('p');
+      note.className = 'tour-map-note';
+      note.textContent = '正在加载地图底图…';
+      container.append(note);
+      observeMapTiles(this.tourMap.map, container, () => {
+        note.textContent = '虚线表示研学站点顺序，点位供参考';
+      });
       this.tourMap.loadRoute(session.routeId);
       this.tourMap.onMarkerClick = (id, index, action) => this._onMapMarkerClick(id, index, action);
       for (const id of this.visitedSpots) this.tourMap?.markSpotVisited(id);
       this.tourMap?.highlightCurrentSpot(this.currentRoute.spotIds[this.currentSpotIndex]);
-      const note = document.createElement('p');
-      note.className = 'tour-map-note';
-      note.textContent = '虚线表示研学站点顺序，点位供参考';
-      container.append(note);
-      locate.disabled = false;
-      locate.textContent = '使用当前位置';
-      search.placeholder = '搜索青岛地点';
-      search.setAttribute('aria-label', '搜索青岛地点');
-      this._closeSearchResults();
+      const plugins = this.tourMap.initPlugins();
+      plugins.location.then(ready => {
+        if (this.tourSession !== session) return;
+        locate.disabled = !ready;
+        locate.textContent = ready ? '使用当前位置' : '定位暂不可用，请选择景点';
+      });
+      plugins.search.then(ready => {
+        if (!ready || this.tourSession !== session) return;
+        search.placeholder = '搜索沿途景点或青岛地点';
+        search.setAttribute('aria-label', '搜索沿途景点或青岛地点');
+        if (!document.getElementById('tour-search-results').hidden) this._renderSearchResults();
+      });
     } catch {
       if (this.tourSession !== session) return;
       this.tourMap?.destroy();
       this.tourMap = null;
-      mapUnavailable(container);
-      const photo = document.createElement('img');
-      photo.alt = '';
-      photo.className = 'tour-offline-photo';
-      container.prepend(photo);
-      document.getElementById('tour-view').classList.add('tour-offline');
-      this._updateOfflinePhoto();
+      this._showTourMapPreview(container, false);
       locate.textContent = '地图暂不可用，请选择景点';
     }
+  }
+
+  _showTourMapPreview(container, loading) {
+    if (loading) {
+      container.dataset.mapState = 'loading';
+      const status = document.createElement('p');
+      status.className = 'map-fallback';
+      status.setAttribute('role', 'status');
+      status.textContent = '正在加载实时地图…';
+      container.replaceChildren(status);
+    } else {
+      mapUnavailable(container);
+    }
+    const photo = document.createElement('img');
+    photo.alt = '';
+    photo.className = 'tour-offline-photo';
+    container.prepend(photo);
+    document.getElementById('tour-view').classList.add('tour-offline');
+    this._updateOfflinePhoto();
   }
 
   _onMapMarkerClick(spotId, index, action) {

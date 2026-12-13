@@ -1,6 +1,6 @@
 import { SPOTS, ROUTES, CATEGORY_CONFIG } from './tour-data.js';
 
-import { OUC_CENTER } from './amap.js';
+import { loadMapPlugin, OUC_CENTER } from './amap.js';
 import { escapeHtml } from './utils.js';
 
 export class TourMap {
@@ -18,23 +18,41 @@ export class TourMap {
   }
 
   _init(containerId) {
-    this.map = new AMap.Map(containerId, { zoom: 17, center: OUC_CENTER, resizeEnable: true, zooms: [14, 19] });
+    this.map = new AMap.Map(containerId, { zoom: 17, center: OUC_CENTER, resizeEnable: true, zooms: [14, 19], viewMode: '2D' });
     this.infoWindow = new AMap.InfoWindow({ offset: new AMap.Pixel(0, -30), closeWhenClickMap: true });
-    AMap.plugin(['AMap.AutoComplete', 'AMap.Walking', 'AMap.Driving', 'AMap.Geolocation'], () => {
-      if (!this.map) return;
-      this.search = new AMap.AutoComplete({ input: 'tour-search-input', city: '青岛', citylimit: true });
-      this.onSelect = e => { if (this.map) this._showPoiOnMap(e.poi); };
-      this.search.on('select', this.onSelect);
-      this.walking = new AMap.Walking({ map: this.map, hideMarkers: false, autoFitView: true });
-      this.driving = new AMap.Driving({ map: this.map, hideMarkers: false, autoFitView: true });
-      this._initControls();
-    });
+    this._initMapButtons();
   }
 
-  _showPoiOnMap(poi) {
+  initPlugins() {
+    const prepare = (name, create) => loadMapPlugin(AMap, name).then(Plugin => {
+      if (!this.map) return false;
+      create(Plugin);
+      return true;
+    }).catch(() => false);
+    prepare('Scale', Scale => this.map.addControl(new Scale()));
+    return {
+      search: prepare('AutoComplete', AutoComplete => {
+        this.search = new AutoComplete({ city: '青岛', citylimit: true });
+      }),
+      location: prepare('Geolocation', Geolocation => {
+        this.geolocation = new Geolocation({
+          enableHighAccuracy: true,
+          timeout: 10000,
+          showButton: false,
+          zoomToAccuracy: true,
+          showMarker: true,
+          showCircle: true
+        });
+        this.map.addControl(this.geolocation);
+      })
+    };
+  }
+
+  showPoi(poi) {
     this._clearTemp();
-    const loc = poi.location || (poi.lnglat && [poi.lnglat.lng, poi.lnglat.lat]);
-    if (!loc || !(loc.lng ?? loc[0])) return;
+    const raw = poi.location || poi.lnglat;
+    const loc = typeof raw === 'string' ? raw.split(',').map(Number) : [raw?.lng ?? raw?.[0], raw?.lat ?? raw?.[1]];
+    if (loc.length !== 2 || !loc.every(Number.isFinite)) return;
 
     const marker = new AMap.Marker({ position: loc, title: poi.name, animation: 'AMAP_ANIMATION_DROP' });
     this.map.add(marker);
@@ -54,39 +72,55 @@ export class TourMap {
       </div>`;
     info.querySelectorAll('.route-btn').forEach(btn => {
       btn.onclick = () => {
-        this._planRoute(OUC_CENTER, loc, btn.dataset.type, poi.name);
         this.infoWindow.close();
+        this._planRoute(OUC_CENTER, loc, btn.dataset.type, poi.name);
       };
     });
     this.infoWindow.setContent(info);
     this.infoWindow.open(this.map, loc);
   }
 
-  _planRoute(start, end, type, poiName) {
+  async _planRoute(start, end, type, poiName) {
     this._clearTemp();
     const request = this.routeRequest;
-    (type === 'walking' ? this.walking : this.driving).search(start, end, (s, r) => {
-      if (!this.map || request !== this.routeRequest || s !== 'complete' || !r.routes?.[0]?.steps) return;
-      const route = r.routes[0], color = type === 'walking' ? '#3B82F6' : '#10B981';
-      route.steps.forEach(step => {
-        if (step.path?.length > 1) {
-          const line = new AMap.Polyline({ path: step.path.map(p => [p.lng || p[0], p.lat || p[1]]), strokeColor: color, strokeWeight: 5, strokeOpacity: 0.85, lineJoin: 'round', lineCap: 'round', zIndex: 200 });
-          this.map.add(line); this.routeLines.push(line);
-        }
+    const isCurrent = () => this.map && request === this.routeRequest;
+    const showFailure = () => {
+      if (!isCurrent()) return;
+      this.infoWindow.setContent('<p class="spot-info">路线暂时无法规划，请稍后重试。</p>');
+      this.infoWindow.open(this.map, end);
+    };
+    try {
+      if (!this[type]) {
+        const Route = await loadMapPlugin(AMap, type === 'walking' ? 'Walking' : 'Driving');
+        if (!isCurrent()) return;
+        this[type] = new Route({ map: this.map, hideMarkers: false, autoFitView: true });
+      }
+      this[type].search(start, end, (s, r) => {
+        if (!isCurrent()) return;
+        if (s !== 'complete' || !r?.routes?.[0]?.steps) return showFailure();
+        const route = r.routes[0], color = type === 'walking' ? '#3B82F6' : '#10B981';
+        route.steps.forEach(step => {
+          if (step.path?.length > 1) {
+            const line = new AMap.Polyline({ path: step.path.map(p => [p.lng || p[0], p.lat || p[1]]), strokeColor: color, strokeWeight: 5, strokeOpacity: 0.85, lineJoin: 'round', lineCap: 'round', zIndex: 200 });
+            this.map.add(line); this.routeLines.push(line);
+          }
+        });
+        ['起', '终'].forEach((label, i) => {
+          const pos = i === 0 ? (r.origin || OUC_CENTER) : (r.destination || end);
+          const bg = i === 0 ? '#3B82F6' : '#EF4444';
+          const mk = new AMap.Marker({ position: pos, content: `<div style="width:28px;height:28px;background:${bg};border-radius:50%;color:white;display:flex;align-items:center;justify-content:center;font-size:12px;font-weight:700;border:3px solid white;box-shadow:0 2px 8px rgba(0,0,0,0.3)">${label}</div>`, offset: new AMap.Pixel(-14, -14), zIndex: 250 });
+          this.map.add(mk); this.routeLines.push(mk);
+        });
+        const km = route.distance ? (route.distance / 1000).toFixed(1) : '--';
+        const min = route.time ? Math.round(route.time / 60) : '--';
+        const icon = type === 'walking' ? '🚶' : '🚗';
+        this.infoWindow.setContent(`<div style="padding:12px 16px;min-width:220px"><div style="font-weight:700;font-size:14px;margin-bottom:4px">${icon} ${type === 'walking' ? '步行' : '驾车'}路线</div><div style="font-size:12px;color:#888;margin-bottom:10px">${escapeHtml(poiName || '')}</div><div style="display:flex;gap:20px;font-size:14px;color:#333"><span>📍 ${km}公里</span><span>⏱ ${min}分钟</span></div></div>`);
+        this.infoWindow.open(this.map, r.destination || end);
+        this.map.setFitView(null, false, [80, 20, 80, 20]);
       });
-      ['起', '终'].forEach((label, i) => {
-        const pos = i === 0 ? (r.origin || OUC_CENTER) : r.destination;
-        const bg = i === 0 ? '#3B82F6' : '#EF4444';
-        const mk = new AMap.Marker({ position: pos, content: `<div style="width:28px;height:28px;background:${bg};border-radius:50%;color:white;display:flex;align-items:center;justify-content:center;font-size:12px;font-weight:700;border:3px solid white;box-shadow:0 2px 8px rgba(0,0,0,0.3)">${label}</div>`, offset: new AMap.Pixel(-14, -14), zIndex: 250 });
-        this.map.add(mk); this.routeLines.push(mk);
-      });
-      const km = route.distance ? (route.distance / 1000).toFixed(1) : '--';
-      const min = route.time ? Math.round(route.time / 60) : '--';
-      const icon = type === 'walking' ? '🚶' : '🚗';
-      this.infoWindow.setContent(`<div style="padding:12px 16px;min-width:220px"><div style="font-weight:700;font-size:14px;margin-bottom:4px">${icon} ${type === 'walking' ? '步行' : '驾车'}路线</div><div style="font-size:12px;color:#888;margin-bottom:10px">${escapeHtml(poiName || '')}</div><div style="display:flex;gap:20px;font-size:14px;color:#333"><span>📍 ${km}公里</span><span>⏱ ${min}分钟</span></div></div>`);
-      this.infoWindow.open(this.map, r.destination);
-      this.map.setFitView(null, false, [80, 20, 80, 20]);
-    });
+    } catch {
+      showFailure();
+    }
   }
 
   _clearTemp() {
@@ -97,20 +131,7 @@ export class TourMap {
     this.walking?.clear(); this.driving?.clear();
   }
 
-  _initControls() {
-    this.map.addControl(new AMap.Scale());
-
-    this.geolocation = new AMap.Geolocation({
-      enableHighAccuracy: true,
-      timeout: 10000,
-      buttonPosition: 'RB',
-      buttonOffset: new AMap.Pixel(10, 80),
-      zoomToAccuracy: true,
-      showMarker: true,
-      showCircle: true
-    });
-    this.map.addControl(this.geolocation);
-
+  _initMapButtons() {
     const locateBtn = document.createElement('button');
     locateBtn.type = 'button';
     locateBtn.setAttribute('aria-label', '回到鱼山校园');
@@ -255,8 +276,6 @@ export class TourMap {
   }
 
   destroy() {
-    this.search?.off('select', this.onSelect);
-    this.search?.close?.();
     this._clearTemp();
     this.clearMarkers();
     if (this.routeLine) { this.map.remove(this.routeLine); this.routeLine = null; }

@@ -1,4 +1,4 @@
-import { loadMap, mapUnavailable, amapPlaceUrl, OUC_CENTER } from './amap.js';
+import { loadMap, loadMapPlugin, observeMapTiles, mapUnavailable, amapPlaceUrl, OUC_CENTER } from './amap.js';
 import { SPOTS, CATEGORY_CONFIG, spotMatches } from './tour-data.js';
 
 const spots = Object.values(SPOTS);
@@ -50,53 +50,73 @@ const button = document.getElementById('search-btn');
 const input = document.getElementById('search-input');
 const feedback = document.getElementById('map-feedback');
 
-loadMap().then(() => {
+loadMap().then(sdk => {
   mapContainer.replaceChildren();
-  const map = new AMap.Map('amap-container', {
+  const map = new sdk.Map('amap-container', {
     zoom: 17,
     center: OUC_CENTER,
     resizeEnable: true,
-    zooms: [13, 19]
+    zooms: [13, 19],
+    viewMode: '2D'
   });
+  const tileStatus = document.createElement('p');
+  tileStatus.className = 'map-tiles-loading';
+  tileStatus.setAttribute('role', 'status');
+  tileStatus.textContent = '正在加载地图底图…';
+  mapContainer.append(tileStatus);
+  observeMapTiles(map, mapContainer, () => tileStatus.remove());
 
-  map.addControl(new AMap.Scale());
-  map.addControl(new AMap.ToolBar({ position: 'rb' }));
-  map.addControl(new AMap.MapType({ defaultType: 0, showRoad: true }));
+  const controls = [
+    ['Scale', {}],
+    ['ToolBar', { position: 'RB' }],
+    ['MapType', { defaultType: 0, showRoad: true }]
+  ];
+  for (const [name, options] of controls) {
+    loadMapPlugin(sdk, name).then(Control => map.addControl(new Control(options))).catch(() => {});
+  }
 
-  new AMap.Marker({
+  new sdk.Marker({
     position: OUC_CENTER,
     title: '中国海洋大学鱼山校区',
     map
   });
 
-  const placeSearch = new AMap.PlaceSearch({
-    map,
-    city: '青岛',
-    citylimit: true,
-    pageSize: 10,
-    autoFitView: true
-  });
-
-  let latestSearch = 0;
-  form.addEventListener('submit', event => {
-    event.preventDefault();
-    const keyword = input.value.trim();
-    if (!keyword) {
-      feedback.hidden = false;
-      feedback.textContent = '请输入地点名称。';
-      return;
-    }
-    const request = ++latestSearch;
-    feedback.hidden = false;
-    feedback.textContent = '正在查找…';
-    placeSearch.search(keyword, (status, result) => {
-      if (request !== latestSearch) return;
-      const found = status === 'complete' && result?.poiList?.pois?.length;
-      feedback.hidden = Boolean(found);
-      if (!found) {
-        feedback.textContent = status === 'no_data' ? '没有找到该地点。' : '地点搜索暂时不可用，请稍后重试。';
-      }
+  feedback.hidden = false;
+  feedback.textContent = '正在加载地点搜索…';
+  return loadMapPlugin(sdk, 'PlaceSearch').then(PlaceSearch => {
+    const placeSearch = new PlaceSearch({
+      map,
+      city: '青岛',
+      citylimit: true,
+      pageSize: 10,
+      autoFitView: true
     });
+
+    let latestSearch = 0;
+    form.addEventListener('submit', event => {
+      event.preventDefault();
+      const keyword = input.value.trim();
+      if (!keyword) {
+        feedback.hidden = false;
+        feedback.textContent = '请输入地点名称。';
+        return;
+      }
+      const request = ++latestSearch;
+      feedback.hidden = false;
+      feedback.textContent = '正在查找…';
+      placeSearch.search(keyword, (status, result) => {
+        if (request !== latestSearch) return;
+        const found = status === 'complete' && result?.poiList?.pois?.length;
+        feedback.hidden = Boolean(found);
+        if (!found) {
+          feedback.textContent = status === 'no_data' ? '没有找到该地点。' : '地点搜索暂时不可用，请稍后重试。';
+        }
+      });
+    });
+    feedback.hidden = true;
+    input.disabled = button.disabled = false;
+  }).catch(() => {
+    feedback.hidden = false;
+    feedback.textContent = '高德地点搜索暂不可用，可以筛选校内景点。';
   });
-  input.disabled = button.disabled = false;
 }).catch(() => mapUnavailable(mapContainer));

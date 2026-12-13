@@ -233,6 +233,123 @@ def classroom_expiry(browser, base):
     print("Classroom startup, check-in and report session expiry passed")
 
 
+def amap_loading(browser, base):
+    fake_sdk = """
+        const callback = new URL(document.currentScript.src).searchParams.get('callback');
+        class Stub {
+          constructor(options) { this.position = options?.position; }
+          getPosition() { return this.position; }
+          on() {}
+          close() {}
+        }
+        class MapStub {
+          constructor(id) {
+            this.container = document.getElementById(id);
+            this.container.dataset.mapRendered = 'yes';
+          }
+          getContainer() { return this.container; }
+          addControl(control) { window.mapControls.push(control.name); }
+          on(event, callback) { if (event === 'complete') setTimeout(callback, 50); }
+          add() {}
+          remove() {}
+          setCenter() {}
+          setZoom() {}
+          panTo() {}
+          destroy() { this.container.replaceChildren(); }
+        }
+        const mode = new URL(location.href).searchParams.get('fixture');
+        const delay = mode === 'expired-script' ? 45000 : 500;
+        window.amapFixtureStarted = true;
+        window.mapControls = [];
+        window.AMap = {Map: MapStub};
+        setTimeout(() => {
+          Object.assign(window.AMap, {
+            Marker: Stub, Pixel: Stub, InfoWindow: Stub, Polyline: Stub,
+            plugin(name, onReady) {
+              const type = name.split('.')[1];
+              setTimeout(() => {
+                if (type === 'PlaceSearch' && mode !== 'missing-search') {
+                  AMap.PlaceSearch = class {
+                    search(keyword, ready) {
+                      window.mapQuery = keyword;
+                      ready('complete', {poiList: {pois: [{}]}});
+                    }
+                  };
+                } else if (type === 'AutoComplete') {
+                  AMap.AutoComplete = class {
+                    search(keyword, ready) {
+                      window.amapAutocompleteQuery = keyword;
+                      ready('complete', { tips: [{name: '栈桥', location:[120.3, 36.1]}]});
+                    }
+                  };
+                } else if (type === 'Scale' || type === 'ToolBar') {
+                  AMap[type] = class { constructor() { this.name = type; } };
+                }
+                onReady();
+              }, 100);
+            }
+          });
+          window[callback]();
+        }, delay);
+    """
+
+    for fixture in ("ready", "missing-search", "expired-script"):
+        page = browser.new_page()
+        errors = []
+        page.on("pageerror", lambda error: errors.append(str(error)))
+        page.add_init_script("delete AbortSignal.timeout;")
+        page.route("https://**/*", lambda route: route.abort())
+        page.route("**/api/map-config", lambda route: route.fulfill(json={"key": "fixed-test"}))
+        page.route("https://webapi.amap.com/maps?**", lambda route: route.fulfill(
+            content_type="application/javascript", body=fake_sdk))
+        try:
+            page.clock.install()
+            page.goto(base + "/map.html?fixture=" + fixture, wait_until="domcontentloaded")
+            page.wait_for_function("window.amapFixtureStarted === true")
+            expect(page.locator("#search-btn")).to_be_disabled()
+            expect(page.locator(".map-loading")).to_be_visible()
+            if fixture == "expired-script":
+                page.clock.fast_forward(30000)
+                expect(page.locator(".map-fallback")).to_be_visible()
+                page.clock.fast_forward(16000)
+                expect(page.locator(".map-fallback")).to_be_visible()
+                expect(page.locator("#search-btn")).to_be_disabled()
+            else:
+                page.clock.fast_forward(500)
+                expect(page.locator('[data-map-rendered="yes"]')).to_be_visible()
+                page.clock.fast_forward(100)
+                page.wait_for_function("window.mapControls.includes('Scale')")
+                expect(page.locator(".map-fallback")).to_have_count(0)
+                if fixture == "missing-search":
+                    expect(page.locator("#map-feedback")).to_have_text("高德地点搜索暂不可用，可以筛选校内景点。")
+                    expect(page.locator("#search-btn")).to_be_disabled()
+                else:
+                    expect(page.locator("#search-btn")).to_be_enabled()
+                    page.locator("#search-input").fill("图书馆")
+                    page.locator("#search-btn").click()
+                    assert page.evaluate("window.mapQuery") == "图书馆"
+                    page.goto(base + "/?view=tour", wait_until="domcontentloaded")
+                    page.wait_for_function("window.amapFixtureStarted === true")
+                    page.clock.fast_forward(500)
+                    page.locator('[data-grade="middle_school"]').click()
+                    page.locator(".route-card").first.click()
+                    page.locator(".arrive-spot-item").first.click()
+                    page.clock.fast_forward(100)
+                    search = page.get_by_role("searchbox", name="搜索沿途景点或青岛地点")
+                    search.fill("一多")
+                    page.get_by_role("button", name="一多楼", exact=True).click()
+                    expect(page.locator(".info-card-spot-name")).to_have_text("一多楼")
+                    assert page.evaluate("window.amapAutocompleteQuery") is None
+                    search.fill("栈桥")
+                    page.get_by_role("button", name="搜索青岛地点", exact=True).click()
+                    expect(page.get_by_role("button", name="栈桥", exact=True)).to_be_visible()
+                    assert page.evaluate("window.amapAutocompleteQuery") == "栈桥"
+            assert not errors, errors
+        finally:
+            page.close()
+    print("Delayed map SDK, optional plugin failure and expired script callback passed")
+
+
 def main():
     logging.getLogger("werkzeug").setLevel(logging.ERROR)
     app = create_app({"API_KEY": "", "AMAP_WEB_KEY": ""})
@@ -246,6 +363,7 @@ def main():
                 exercise(browser, base, width, height)
             tour_chat(browser, base)
             classroom_expiry(browser, base)
+            amap_loading(browser, base)
     finally:
         server.shutdown()
         server.server_close()
