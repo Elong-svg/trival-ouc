@@ -17,7 +17,7 @@ class Reply:
     def __init__(self, question):
         self.question = question
 
-    def iter_lines(self):
+    def iter_lines(self, **kwargs):
         for content in ["鱼山", ' <b>海大</b> & "导游"']:
             yield b"data: " + json.dumps({"choices": [{"delta": {"content": content}}]}).encode()
             if self.question == "慢问题":

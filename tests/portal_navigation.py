@@ -57,6 +57,8 @@ def check(browser, base, width, height, password, dark=False):
     calls.clear()
     click("form [type=submit]")
     title("教学概览")
+    expect(locate(".cover h2")).to_have_text("海洋生物观察课")
+    expect(locate(".cover")).to_contain_text("今日课程")
     assert calls == ["/api/campus/login?state=1"], calls
     page.evaluate("window.teacherHeader = document.querySelector('header')")
     calls.clear()
@@ -144,6 +146,9 @@ def main():
     with app.app_context(), isolated_db(app), sync_playwright() as p:
         with campus.database() as db:
             db.execute("UPDATE accounts SET password_hash=%s WHERE school=1", (generate_password_hash(password),))
+            db.execute("""INSERT INTO courses(school,teacher,title,route,day,start_time,task,stage) VALUES
+                (1,'teacher','近期未来课程','science',current_date+2,'09:00','记录潮池','open'),
+                (1,'teacher','更远未来课程','science',current_date+10,'09:00','观察海岸','open')""")
         server = make_server("127.0.0.1", 0, app, threaded=True)
         threading.Thread(target=server.serve_forever, daemon=True).start()
         try:

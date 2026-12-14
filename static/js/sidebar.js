@@ -1,5 +1,6 @@
 import storage from './storage.js';
 import { formatTime, escapeHtml } from './utils.js';
+import { icon } from './icons.js';
 
 class SidebarManager {
   constructor() {
@@ -70,17 +71,13 @@ class SidebarManager {
 
     item.innerHTML = `
       <button class="history-item-content" type="button" aria-current="${active}">
-        <svg class="history-item-icon" width="16" height="16" viewBox="0 0 16 16" fill="none" aria-hidden="true">
-          <path d="M2.5 4A1.5 1.5 0 0 1 4 2.5h8A1.5 1.5 0 0 1 13.5 4v6a1.5 1.5 0 0 1-1.5 1.5H7l-3.5 2v-2A1.5 1.5 0 0 1 2.5 10z" stroke="currentColor" stroke-width="1.2" stroke-linejoin="round"/>
-        </svg>
+        ${icon('message-square', 16, 'history-item-icon')}
         <span class="history-item-text">${escapeHtml(title || '新对话')}</span>
         <span class="history-item-time" aria-hidden="true">${updatedAt ? formatTime(updatedAt) : ''}</span>
       </button>
       <div class="history-item-actions">
         <button class="delete-btn" type="button" aria-label="删除对话">
-          <svg width="14" height="14" viewBox="0 0 14 14" fill="none">
-            <path d="M3 4h8M5 4V3h4v1M6 6v4M8 6v4M4 4l1 7h4l1-7" stroke="currentColor" stroke-width="1.2" stroke-linecap="round" stroke-linejoin="round"/>
-          </svg>
+          ${icon('trash', 14)}
         </button>
       </div>
     `;

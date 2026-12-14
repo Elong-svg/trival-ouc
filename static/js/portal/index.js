@@ -1,4 +1,4 @@
-import {roles,menu,symbols,role,page,id,sub,db,course,teacher,student,ops,api,key,path,readRoute,forChild} from './model.js';
+import {roles,menu,symbols,role,page,id,sub,db,course,records,teacher,student,ops,api,key,path,readRoute,forChild} from './model.js';
 import {link,btn,icon,esc,panel,empty,trail,actions} from './ui.js';
 import {teaching,courses,detail,editor,analytics,locations} from './teacher.js';
 import {learning,family,members,help,work,materials} from './family.js';
@@ -13,6 +13,7 @@ const notice=document.querySelector('#notice');
 let timer;
 let users;
 let lastHTML='';
+let lastNavigation='';
 const drafts=new Map();
 const draftKey=()=> 'yx.work.'+db.me.id+'.'+id;
 
@@ -84,8 +85,13 @@ function render(position){
   <nav class="mobile" aria-label="底部导航"></nav>`;
   const crumb=app.querySelector('.breadcrumb');
   crumb.innerHTML=back?link(parent,icon('left')+'返回'+(menu[parent]||heading),'link up'):`<span>${roles[role]}</span> / ${esc(heading)}`;
-  app.querySelector('aside nav').innerHTML=nav.join('');
-  app.querySelector('.mobile').innerHTML=nav.slice(0,4).join('')+btn('more',icon('menu')+'更多',Object.keys(menu).indexOf(page)>=4?'active':'');
+  const navigationHTML=nav.join('');
+  if(makeShell || navigationHTML!==lastNavigation){
+    lastNavigation=navigationHTML;
+    app.querySelector('aside nav').innerHTML=navigationHTML;
+    app.querySelector('.mobile').innerHTML=nav.slice(0,4).join('')+
+      btn('more',icon('menu')+'更多',Object.keys(menu).indexOf(page)>=4?'active':'');
+  }
   const main=app.querySelector('main');
   const search=position?position.query:main.querySelector('.search')?.value;
   const html=view();
@@ -115,6 +121,11 @@ function filterRows(value){
 function rememberDraft(form){
   const cmd=form.dataset.command;
   if(!db.me||cmd==='bind'||cmd==='login')return;
+  if(form.dataset.staleDraft){
+    delete form.dataset.staleDraft;
+    form.querySelector('[role=alert]').textContent='';
+    form.querySelector('[type=submit]').disabled=false;
+  }
   const data=Object.fromEntries(new FormData(form));
   if(cmd.startsWith('work:'))sessionStorage.setItem(draftKey(),data.work);
   else drafts.set(cmd,data);
@@ -131,7 +142,16 @@ function restoreDraft(main){
   }
   const data=drafts.get(cmd);
   if(!data)return;
-  for(const [k,value] of Object.entries(data))if(form.elements[k])form.elements[k].value=value;
+  const revision=form.elements.expected_work||form.elements.previous_stock;
+  if(revision && revision.value!==data[revision.name]){
+    form.dataset.staleDraft='true';
+    form.querySelector('[role=alert]').textContent=revision.name==='expected_work'?
+      '学生更新了手记，请核对新版后修改点评再提交。':'库存已更新，请核对当前可用库存后重新输入。';
+    form.querySelector('[type=submit]').disabled=true;
+  }
+  for(const [k,value] of Object.entries(data)){
+    if(form.elements[k] && form.elements[k]!==revision)form.elements[k].value=value;
+  }
   if(data.route)main.querySelector('#preview').innerHTML=trail({route:data.route});
 }
 
@@ -149,6 +169,7 @@ function clearAccount(){
   delete app.dataset.role;
   delete app.dataset.page;
   lastHTML='';
+  lastNavigation='';
   activeToken=null;
   drafts.clear();
   updated=0;
@@ -172,14 +193,14 @@ function acceptState(next,position){
   render(position);
 }
 
-function failure(err){
+function failure(err,form){
   if(!sessionStorage.getItem(key)&&db.me)showLogin();
   if(!db.me&&!app.querySelector('.access')){
     app.innerHTML=`<main class="connection">${brand()}${panel('暂时无法连接课堂',empty(err.message)+
       actions(btn('retry','重新连接'),link('/campus','返回工作台','soft')))}</main>`;
     return;
   }
-  const alert=app.querySelector('form [role=alert]');
+  const alert=form?.querySelector('[role=alert]');
   if(alert)alert.textContent=err.message;
   else notify(err.message);
 }
@@ -259,11 +280,15 @@ async function signIn(data){
   if(switching)go('/'+role,true);
 }
 
-const prompts={close:'结课后停止报名、打卡和提交手记，教师仍可点评已有作业。确认结课？',
+const prompts={close:'结课后停止报名、家长回复、参加登记、打卡和提交手记。教师仍可点评已有作业。确认结课？',
+  withdraw:'撤回后课程回到草稿，可以修改再提交。确认撤回审批？',
+  unenroll:'确认撤回报名？课程结束前可以重新报名。',
+  invite:'将为这位学生生成一次性绑定码。已有绑定码会失效，确认生成？',
   remove:'确认移除该素材？',agree:'已阅读行程和任务，同意孩子参加本次研学？',decline:'确定不同意孩子参加本次研学？',
   cancel:'确定取消订单？',pay:'模拟支付将扣减一件演示库存，不会真实扣款。',collect:'确认这件用品已经领取？'};
 function payload(action,a,b) {
-  if(['listing','request'].includes(action))return {product:Number(a)};
+  if(action==='listing')return {product:Number(a),listed:b==='true'?true:b==='false'?false:undefined};
+  if(['stock','request'].includes(action))return {product:Number(a)};
   if(['pay','cancel','prepare','collect','confirm'].includes(action))return {order:Number(a)};
   if(!a) return {};
   const data={course:Number(a)};
@@ -290,7 +315,9 @@ async function run(cmd,data={}){
     }
     return;
   }
-  const result=await api('actions/'+action+'?state=1',{...data,...payload(...cmd.split(':'))});
+  const request={...data,...payload(...cmd.split(':'))};
+  if(action==='review')request.expected_work=JSON.parse(request.expected_work);
+  const result=await api('actions/'+action+'?state=1',request);
   changes?.postMessage('changed');
   if(ticket!==generation){
     updated=0;
@@ -316,6 +343,7 @@ async function run(cmd,data={}){
     work?.setSelectionRange(field.selectionStart,field.selectionEnd);
   }
   notify(edited?'上一版已提交，新修改已留在草稿中':result.message);
+  return result;
 }
 
 async function execute(cmd,data,control){
@@ -325,12 +353,17 @@ async function execute(cmd,data,control){
   writing=true;
   control.disabled=true;
   control.setAttribute('aria-busy','true');
-  const alert=app.querySelector('form [role=alert]');
+  const form=control.closest('form');
+  const alert=form?.querySelector('[role=alert]');
   if(alert)alert.textContent='';
+  let result;
   try {
-    await run(cmd,data);
+    result=await run(cmd,data);
   } catch(err) {
-    if(ticket===generation)failure(err);
+    if(ticket===generation) {
+      if(err.status===409)updated=0;
+      failure(err,form);
+    }
   } finally {
     if(ticket===generation){
       writing=false;
@@ -339,11 +372,16 @@ async function execute(cmd,data,control){
     control.disabled=false;
     control.removeAttribute('aria-busy');
   }
+  if(result?.invite&&ticket===generation)dialog('家庭绑定码',
+    `<label>一次性邀请码<input readonly value="${esc(result.invite)}"></label>`+
+    `<p>请私下发给学生家长。家长在「家庭成员」使用此码即可绑定。</p>`);
 }
 document.addEventListener('submit',e=>{
   e.preventDefault();
+  if(e.target.dataset.staleDraft)return;
   execute(e.target.dataset.command,Object.fromEntries(new FormData(e.target)),e.submitter||e.target);
 });
+modal.addEventListener('close',()=>{if(!modal.open)modal.replaceChildren();});
 document.addEventListener('click',e=>{
   const button=e.target.closest('[data-act]');
   if(!button)return;
@@ -365,9 +403,19 @@ document.addEventListener('click',e=>{
   if(action==='more')return dialog('全部功能',`<nav>${navigation().join('')}</nav>`+portals()+actions(link('/campus','研学工作台'),link('/','小探问答')));
   if(action==='account')return dialog('切换工作台',portals()+
     (users?.length?`<p>本机演示 · ${roles[role]}身份</p>${accountList(users)}`:'')+actions(btn('logout','退出当前账号','plain')));
-  if(action==='yes')return execute(cmd.slice(4),{},button);
-  if(prompts[action])return dialog(button.textContent,`<p>${esc(prompts[action])}</p>`+
-    actions(btn('dismiss','返回','plain'),btn('yes:'+cmd,'确认'+(action==='pay'?'模拟支付':''))));
+  if(action==='yes')return execute(cmd.slice(4),button.dataset.roster?
+    {expected_roster:JSON.parse(button.dataset.roster)}:{},button);
+  if(prompts[action]){
+    const c=action==='close'?course(id):null;
+    const group=c?records(c):[];
+    const pending=group.filter(e=>e.status==='pending').length;
+    const approved=group.filter(e=>e.status==='approved').length;
+    const summary=c?`<p>${esc(c.title)} · ${esc(c.date)}</p><p>${pending} 人待家长回复，${approved} 人已同意但尚未登记。</p>`:'';
+    dialog(button.textContent,summary+`<p>${esc(prompts[action])}</p>`+
+      actions(btn('dismiss','返回','plain'),btn('yes:'+cmd,'确认'+(action==='pay'?'模拟支付':''))));
+    if(c)modal.querySelector('[data-act^="yes:"]').dataset.roster=JSON.stringify(Object.fromEntries(group.map(e=>[e.student,e.status])));
+    return;
+  }
   execute(cmd,{},button);
 });
 document.addEventListener('change',e=>{
@@ -380,10 +428,12 @@ document.addEventListener('input',e=>{
 });
 function syncVisible(){
   updated=0;
-  if(!document.hidden&&db.me&&!modal.open&&!app.querySelector('form,.search:focus'))refresh();
+  if(!document.hidden&&db.me&&!modal.open&&!app.querySelector('form:focus-within,.search:focus'))refresh();
 }
 document.addEventListener('visibilitychange',()=>{if(!document.hidden)syncVisible();});
 changes?.addEventListener('message',syncVisible);
+const refreshInterval=10000;
+setInterval(()=>{if(Date.now()-updated>=refreshInterval)syncVisible();},refreshInterval);
 // Hiding the keyboard must not move the submit button during a touch.
 window.visualViewport?.addEventListener('resize',()=>{
   app.classList.toggle('keyboard-open',innerHeight-window.visualViewport.height>140);

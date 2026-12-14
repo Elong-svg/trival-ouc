@@ -1,5 +1,5 @@
-import {db,role,roles,ops,student,id,name,path,forChild,awaitingConsent} from './model.js';
-import {actions,btn,bubble,childPicker,columns,courseRow,empty,esc,field,form,icon,link,list,memo,money,more,note,panel,row,stamp,state,stats,tag,title} from './ui.js';
+import {db,role,roles,ops,student,id,name,path,forChild,awaitingConsent,bySchedule} from './model.js';
+import {actions,btn,bubble,childPicker,columns,consentStatus,courseRow,empty,esc,field,form,icon,link,list,memo,money,more,note,panel,row,stamp,state,stats,tag,title} from './ui.js';
 
 const product = pid=>db.products.find(p=>p.id===pid);
 const orderNo = o=>'YX'+String(o.id).padStart(5,'0');
@@ -15,7 +15,7 @@ const orderRow = o=>{
 const eventRow = e=>`<li><small>${stamp(e.created)} · ${roles[e.role]} · ${esc(e.name)}</small><strong>${esc(e.label)}</strong></li>`;
 
 export function operations() {
-  const waiting=db.courses.filter(c=>c.stage==='review');
+  const waiting=bySchedule(db.courses.filter(c=>c.stage==='review'));
   const pending=db.entries.filter(awaitingConsent);
   const fulfillment=db.orders.filter(o=>['paid','ready'].includes(o.state));
   const amount=db.orders.filter(o=>['paid','ready','done'].includes(o.state)).reduce((sum,o)=>sum+o.price,0);
@@ -23,13 +23,13 @@ export function operations() {
   const shelf=panel('校园选品',`<div class="shelf">${list(inStock.slice(0,3),p=>
     link('shop/'+p.id,`${picture(p)}<small>${esc(p.title)}</small>`,'sample'),'暂无上架用品')}</div>`,more('shop','管理选品'));
   return title('运营概览',link('courses?stage=review',icon('shield')+'审批中心','primary'))+
-    stats([['待审批',waiting.length,'courses?stage=review','shield','amber'],['待家长确认',pending.length,pending.length===1?'stats/'+pending[0].course+'/pending':'stats','user'],
+    stats([['待审批',waiting.length,'courses?stage=review','shield','amber'],['待家长确认',pending.length,'stats?consent=pending','user'],
       ['待履约',fulfillment.length,'orders?show=fulfill','box','purple'],['模拟成交额',money(amount),'orders','chart','mint']])+
     columns(panel('待审研学计划',list(waiting,courseRow,'暂无待审批课程'),more('courses'))+
-      panel('课程追踪',list(db.courses.filter(c=>c.stage==='open'),c=>{
+      panel('课程追踪',list(bySchedule(db.courses.filter(c=>c.stage==='open')),c=>{
         const es=db.entries.filter(e=>e.course===c.id);
         return row(c.title,es.length+' 人报名 · '+es.filter(e=>e.status==='present').length+' 人参加',
-          tag(es.filter(e=>e.status==='pending').length+' 待确认','amber'),bubble('chart'),'stats/'+c.id+'/pending');
+          consentStatus(c,es),bubble('chart'),'stats/'+c.id+(es.some(awaitingConsent)?'/pending':''));
       }),more('stats'))+panel('订单履约',list(fulfillment.length?fulfillment:db.orders.slice(0,2),orderRow,'暂时没有订单'),fulfillment.length?more('orders?show=fulfill','待履约'):more('orders','全部订单')),
       shelf+panel('近期操作',`<ul class="timeline">${list(db.events.slice(0,4),eventRow)}</ul>`,more('logs')));
 }
@@ -51,8 +51,10 @@ function card(p){
 
 function productView(p) {
   const active=db.orders.find(o=>o.product===id&&!['done','cancelled'].includes(o.state));
-  const control=ops?btn('listing:'+id,p.listed?'下架':'上架'):
+  const control=ops?btn('listing:'+id+':'+!p.listed,p.listed?'下架':'上架'):
     active?link('orders/'+active.id,'查看购买意向','primary'):btn('request:'+id,'请家长确认','primary',!p.listed||!p.stock);
+  const stock=ops?form('stock:'+id,field('调整可用库存（件）','stock',p.stock,'number',6)+
+    `<input type="hidden" name="previous_stock" value="${p.stock}">`,'保存库存'):'';
   return `<section class="product-view">
     <div class="still">${picture(p,true)}</div>
     <div class="spec">${stateLabel(p)}<h1>${esc(p.title)}</h1><p>${esc(p.description)}</p>
@@ -60,6 +62,7 @@ function productView(p) {
       ${row('可用库存',null,p.stock+' 件',bubble('box'))}
       ${row('校园自提','鱼山校区南门服务点','',bubble('pin','mint'))}
       ${actions(control,link('shop',ops?'返回选品':'继续浏览','soft'))}
+      ${stock}
       <small>图片为概念展示，演示订单不扣款、不发货。</small></div></section>`;
 }
 const stateLabel=p=>tag(p.listed?'已上架':'未上架',p.listed?'mint':'gray');
@@ -109,11 +112,14 @@ export function orders() {
     role==='parent'?{requested:['confirm','确认购买'],confirmed:['pay','模拟支付 '+money(o.price)]}:{};
   const next=action[o.state];
   const p=product(o.product);
+  const familyPending=role==='parent'&&['requested','confirmed'].includes(o.state);
+  const unavailable=familyPending&&(!p.listed||!p.stock);
   return title('订单详情',state(o.state))+columns(panel(orderNo(o),
     `<div class="order-product"><div class="product-mini">${picture(p)}</div><div><h3>${esc(p.title)}</h3>
     <small>${esc(name(o.student))} · 1 件</small><b>${money(o.price)}</b></div></div>`+
     row('提交时间',stamp(o.created))+row('领取地点','鱼山校区南门服务点')+note('模拟支付与领取流程，不会真实扣款或发货。')+
-    actions(next?btn(next[0]+':'+id,next[1]):'',role==='parent'&&next?btn('cancel:'+id,'取消订单','plain'):'')),
+    (unavailable?note(p.listed?'当前库存已售罄，可以取消订单或等运营补货。':'商品已下架，可以取消订单。'):'')+
+    actions(next?btn(next[0]+':'+id,next[1],'primary',unavailable):'',familyPending?btn('cancel:'+id,'取消订单','plain'):'')),
     panel('履约进度',o.state==='cancelled'?empty('订单已取消'):`<ol class="steps">${steps.map((k,i)=>{
       const done=i<=steps.indexOf(o.state);
       const current=i===steps.indexOf(o.state)+1;
@@ -122,7 +128,16 @@ export function orders() {
     }).join('')}</ol>`));
 }
 
+function auditRow(e) {
+  const {object_type:type,object_id:id}=e;
+  const objects={course:['课程','courses'],material:['素材','materials'],product:['用品','shop'],order:['订单','orders']};
+  const [label,section]=objects[type]||[];
+  const to=section&&db[section==='shop'?'products':section].some(x=>x.id===id)?section+'/'+id:'';
+  return row(e.label,stamp(e.created)+' · '+roles[e.role]+' · '+e.name,
+    label?tag(label+' #'+id,'gray'):'',bubble('clock'),to);
+}
+
 export function logs(){
   return title('操作审计')+panel('最近 200 条操作',`<input class="search" type="search" placeholder="搜索操作、姓名或编号" aria-label="搜索操作">
-    <div class="searchable">${list(db.events,e=>row(e.label,stamp(e.created)+' · '+roles[e.role]+' · '+e.name,tag('#'+e.object_id,'gray'),bubble('clock')))}</div>`);
+    <div class="searchable">${list(db.events,auditRow)}</div>`);
 }

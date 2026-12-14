@@ -22,6 +22,7 @@ def include(path):
     return (path.as_posix() == 'requirements.txt'
             or path.suffix in RUNTIME.get(path.parts[0], ())
             or path.as_posix() == 'static/images/spots/SOURCES.md'
+            or path.is_relative_to('static/images/icons') and path.name in {'lucide.svg', 'LICENSE', 'SOURCES.md'}
             or path.is_relative_to('static/js/vendor') and (
                 path.name.lower().startswith('license') or path.name == 'README.md'))
 

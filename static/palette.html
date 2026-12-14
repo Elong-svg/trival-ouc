@@ -1,0 +1,231 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>小探标准色卡 · YExplorer</title>
+<link rel="stylesheet" href="css/tokens.css">
+<style>
+  *{box-sizing:border-box}
+  body{margin:0;background:var(--back);color:var(--ink);font:15px/1.5 var(--font-sans)}
+  main{max-width:1216px;margin:auto;padding:32px clamp(16px,4vw,52px) 56px}
+  header,.brand,.toggle,.bar,.sample,.badge-row{display:flex;align-items:center}
+  header,.bar,.sample{justify-content:space-between;gap:14px}
+  .brand{gap:12px}
+  .brand img{width:44px;height:44px;object-fit:cover;border-radius:50%;border:var(--border-default)}
+  strong{font-size:19px;line-height:1.1;color:var(--blue)}
+  small,p,footer{color:var(--sub)}
+  small{display:block;font-size:13px}
+  p{margin:4px 0 0}
+  h1,h2,h3{margin:0;line-height:1.28}
+  h1{font-size:clamp(28px,3.4vw,44px);letter-spacing:-.02em}
+  h2{font-size:21px}
+  h3{font-size:17px}
+  button{appearance:none;font:inherit;color:inherit;border:0;margin:0;padding:0;background:none;cursor:pointer;touch-action:manipulation}
+  button:focus-visible,a:focus-visible{outline:3px solid var(--blue-400);outline-offset:3px}
+  .toggle{border-radius:99px;padding:4px;gap:2px;background:var(--gray-100);border:var(--border-default)}
+  .toggle button{min-height:36px;border-radius:99px;padding:0 18px;font-size:14px;color:var(--sub);white-space:nowrap}
+  .toggle button[aria-pressed=true]{color:var(--blue);font-weight:600;background:var(--panel);box-shadow:var(--shadow-sm)}
+  .hero{display:grid;grid-template-columns:1.3fr 1fr;gap:16px;margin:28px 0 36px}
+  .flag,.demo{border-radius:26px;box-shadow:var(--lift);padding:30px 32px}
+  .flag{color:white;position:relative;isolation:isolate;overflow:hidden;background:var(--gradient-blue);display:grid;align-content:space-between;gap:42px}
+  .flag::after{content:"";z-index:-1;position:absolute;inset:0;background:repeating-radial-gradient(ellipse 55% 130% at 110% 150%,transparent 52%,#fff2 52.2%,transparent 52.6%,transparent 59%)}
+  .flag p,.flag small{color:white}
+  .flag button{display:flex;gap:12px;flex-direction:column;text-align:left}
+  .flag b{font:600 28px/1.1 var(--font-mono)}
+  .demo{background:var(--panel);border:var(--border-default);display:grid;align-content:center;gap:20px}
+  .demo h3{margin-bottom:5px}
+  .badge-row{gap:6px;flex-wrap:wrap}
+  .badge-row span{padding:5px 10px;border-radius:9px;font-weight:550;font-size:13px}
+  .sample{border-top:var(--border-default);padding-top:18px;color:var(--sub);font-size:14px}
+  .sample b{color:white;background:var(--gradient-blue);border-radius:12px;padding:11px 17px;white-space:nowrap;box-shadow:var(--shadow-blue)}
+  .bar{margin:28px 0 14px;flex-wrap:wrap}
+  .bar p{font-size:14px}
+  .grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:14px}
+  .swatch,.tone{text-align:left;min-width:0}
+  .swatch{padding:7px 7px 15px;background:var(--panel);border:var(--border-default);border-radius:18px;box-shadow:var(--shadow-xs)}
+  .swatch i,.tone i{display:block;border-radius:12px;box-shadow:inset 0 0 0 1px #8093ab24}
+  .swatch i{height:80px}
+  .swatch span{margin:12px 7px 4px;display:flex;align-items:center;justify-content:space-between;gap:3px;flex-wrap:wrap}
+  .swatch small{margin:3px 7px 0;font-size:12px}
+  code{font:13px/1.4 var(--font-mono);color:var(--sub)}
+  .tones{display:grid;grid-template-columns:repeat(10,minmax(0,1fr));gap:6px}
+  .tone{font-size:13px;font-variant-numeric:tabular-nums}
+  .tone i{height:56px;margin-bottom:7px}
+  .tone code{display:block;font-size:12px}
+  .swatch:hover,.tone:hover{box-shadow:0 0 0 2px var(--blue);border-radius:12px}
+  .rules{margin-top:30px;display:grid;grid-template-columns:repeat(3,1fr);gap:20px}
+  .rules p{font-size:14px}
+  a{color:var(--blue);text-underline-offset:3px}
+  footer{border-top:var(--border-default);padding-top:20px;margin-top:26px;font-size:13px;line-height:2}
+  #notice:not(:empty){position:fixed;bottom:22px;left:50%;transform:translateX(-50%);background:var(--ink);color:var(--panel);padding:10px 16px;border-radius:14px;box-shadow:var(--shadow-lg);max-width:95vw;width:max-content}
+  @media(max-width:850px){
+    .hero{grid-template-columns:1fr 1fr}
+    .flag,.demo{padding:23px 20px}
+    .grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+    .tones{grid-template-columns:repeat(5,minmax(0,1fr));gap:12px 6px}
+    .rules{grid-template-columns:1fr;gap:16px}
+  }
+  @media(max-width:640px){
+    main{padding-top:18px}
+    .hero{grid-template-columns:1fr;margin:20px 0;gap:12px}
+    .flag{gap:26px}
+    .demo{gap:14px}
+    .bar{margin-block:24px 12px}
+    .toggle button{font-size:13px;min-height:38px;padding-inline:12px}
+    .brand{gap:7px}.brand img{width:36px;height:36px}
+    .swatch i{height:55px}
+    .swatch span{margin-inline:4px;font-size:14px}
+    .swatch code{font-size:12px}
+    .swatch small{margin-inline:4px}
+    .tone code{font-size:11px}
+  }
+  @media print{
+    *{print-color-adjust:exact;-webkit-print-color-adjust:exact}
+    .toggle,#notice{display:none}
+    .hero,.grid,.tones,.rules{break-inside:avoid}
+  }
+</style>
+</head>
+<body>
+<main>
+  <header>
+    <div class="brand"><img src="images/campus/assistant.webp" alt=""><div><strong>YExplorer</strong><small>小探 · 设计规范</small></div></div>
+    <div class="toggle" aria-label="色卡外观" id="scheme"><button value="light">浅色</button><button value="dark">深色</button></div>
+  </header>
+  <div class="hero">
+    <div class="flag">
+      <div><h1>小探标准色卡</h1><p>校园问答、研学导游与四端工作台</p></div>
+      <button data-key="action"><small>海大蓝 · 主操作</small><b id="primary"></b></button>
+    </div>
+    <div class="demo">
+      <div><h3>我的第一张鱼山研学地图</h3><small>鱼山校区南门集合 · 经典全景游</small></div>
+      <div class="badge-row">
+        <span style="background:var(--tint);color:var(--blue)">已发布</span>
+        <span style="background:var(--warning-bg);color:var(--warning)">待确认</span>
+        <span style="background:var(--success-bg);color:var(--success)">家长已同意</span>
+        <span style="background:var(--danger-bg);color:var(--danger)">求助待处理</span>
+      </div>
+      <div class="sample"><span>主操作使用白字<br><small id="contrast"></small></span><b>登记参加</b></div>
+    </div>
+  </div>
+  <div class="bar"><div><h2>界面用色</h2><p>点击色块复制。对比度按实际的前景色和背景色计算。</p></div>
+    <div class="toggle" aria-label="复制格式" id="format"><button value="hex" aria-pressed="true">HEX 色值</button><button value="css" aria-pressed="false">CSS 变量</button></div>
+  </div>
+  <div class="grid" id="ui"></div>
+  <div class="bar"><h2>业务状态</h2><small>标签同时显示文字，颜色只作辅助</small></div>
+  <div class="grid" id="states"></div>
+  <div class="bar"><h2>蓝色与中性色阶</h2><small>由浅至深，深色模式反向排列</small></div>
+  <div class="tones" id="blues"></div><br><div class="tones" id="grays"></div>
+  <div class="rules">
+    <div><h3>内容与层次</h3><p>正文 16 px，辅助文字 13 至 14 px。白天用雾蓝衬托白色内容区，夜间用浅蓝标注链接。表格和长文用实色底。</p></div>
+    <div><h3>输入与图标</h3><p>Lucide 图标按 24 格绘制。输入栏按钮同轴，药丸外观高 32 px，发送圆面直径 38 px，点击区至少 44 × 44 px。</p></div>
+    <div><h3>悬浮材质</h3><p>输入框、地图工具和移动导航使用半透明表面、边缘高光与柔和投影。系统要求减少透明度时，切换为实色表面。</p></div>
+  </div>
+  <footer>色值来自项目的 <a href="./css/tokens.css">tokens.css</a>。组件参考
+    <a href="https://www.assistant-ui.com/docs/primitives/composer">assistant-ui 的输入区</a>、
+    <a href="https://ui.shadcn.com/blocks/dashboard">shadcn/ui 的管理界面</a> 和
+    <a href="https://developer.apple.com/design/human-interface-guidelines/materials">Apple 的材质指南</a>。
+    <a href="images/icons/SOURCES.md">Lucide 图标来源与许可</a>
+  </footer>
+</main>
+<div role="status" id="notice"></div>
+<script>
+const root=document.documentElement;
+const ui=[
+  ['blue','交互蓝','链接和选中图标','panel'],['tint','浅蓝底','当前页和选中项'],
+  ['action','海大蓝','主按钮底色'],['action-hover','深海蓝','悬停和按下'],
+  ['ink','墨蓝','正文和标题','panel'],['sub','次级文字','注释与时间','back'],
+  ['back','页面底色','阅读区域'],['panel','内容底色','表格与卡片']
+];
+const states=[['success','完成','已同意和已领取'],['warning','待处理','审批和授权'],
+  ['danger','需关注','求助和退回'],['violet','订单','履约与选品']];
+const get=key=>getComputedStyle(root).getPropertyValue('--'+key).trim().toUpperCase();
+function luminance(hex){
+  const rgb=hex.slice(1).match(/../g).map(pair=>parseInt(pair,16)/255).map(v=>v<=.04045?v/12.92:((v+.055)/1.055)**2.4);
+  return rgb[0]*.2126+rgb[1]*.7152+rgb[2]*.0722;
+}
+function contrast(a,b){
+  const [dark,light]=[luminance(a),luminance(b)].sort((x,y)=>x-y);
+  return ((light+.05)/(dark+.05)).toFixed(2)+' ∶ 1';
+}
+function swatch([key,name,usage,on]){
+  const color=get(key);
+  return `<button class="swatch" data-key="${key}"><i style="background:${color}"></i>
+    <span><b>${name}</b><code>${color}</code></span><small>${usage}</small>
+    <small>--${key}${on?' · '+contrast(color,get(on)):''}</small></button>`;
+}
+function tones(family,stops) {
+  return stops.map(n=>`<button class="tone" data-key="${family}-${n}"><i style="background:var(--${family}-${n})"></i>${n}<code>${get(family+'-'+n)}</code></button>`).join('');
+}
+const el=id=>document.getElementById(id);
+function select(id,value){
+  for(const button of el(id).children)button.setAttribute('aria-pressed',String(value===button.value));
+}
+function draw(){
+  el('primary').textContent=get('action');
+  el('contrast').textContent='主色实底对比度 '+contrast('#FFFFFF',get('action'));
+  el('ui').innerHTML=ui.map(swatch).join('');
+  el('states').innerHTML=states.flatMap(([key,name,use])=>[
+    swatch([key,name,use,key+'-bg']),swatch([key+'-bg',name+'底色','状态标签背景'])
+  ]).join('');
+  const stops=[50,100,200,300,400,500,600,700,800,900];
+  el('blues').innerHTML=tones('blue',stops);
+  el('grays').innerHTML=tones('gray',stops);
+}
+// 静态文件预览允许手动切换模式。tests/test_palette.py 核对两列值与 tokens.css 一致。
+const modes={
+  'gray-0':['#FFFFFF','#19273B'],
+  'gray-50':['#F7F9FC','#101A2A'],
+  'gray-100':['#EFF3F9','#213149'],
+  'gray-200':['#DFE7F2','#334761'],
+  'gray-300':['#C2D0E2','#4E6582'],
+  'gray-400':['#8397B3','#8B9FBC'],
+  'gray-500':['#61738D','#A6BAD3'],
+  'gray-600':['#52657C','#B3C5DD'],
+  'gray-700':['#394F6C','#CEE0F4'],
+  'gray-800':['#233B59','#DFEBFA'],
+  'gray-900':['#142846','#F1F6FF'],
+  'blue-50':['#EAF3FF','#203B60'],
+  'blue-100':['#D6E9FF','#254F81'],
+  'blue-200':['#B5D6FF','#316497'],
+  'blue-300':['#85BAFF','#5796E2'],
+  'blue-400':['#5197F1','#70ACF4'],
+  'blue-500':['#2575DE','#85BAFF'],
+  'blue-600':['#125DC7','#98C6FF'],
+  'blue-700':['#0B4DA8','#B5D6FF'],
+  'blue-800':['#103F85','#CFE5FF'],
+  'blue-900':['#112F60','#E2F0FF'],
+  'success':['#087362','#6DE0BD'],
+  'warning':['#915000','#FFCB7D'],
+  'danger':['#B42D44','#FF98A8'],
+  'success-bg':['#DFF7EF','#113C38'],
+  'warning-bg':['#FFF2D8','#443420'],
+  'danger-bg':['#FFEEF1','#4B2631'],
+  'violet':['#6844A3','#D0B8FF'],
+  'violet-bg':['#F1ECFF','#3D315D']
+};
+function theme(mode){
+  select('scheme',mode);
+  root.style.colorScheme=mode;
+  for(const [key,pair] of Object.entries(modes))
+    root.style.setProperty('--'+key,pair[Number(mode==='dark')]);
+  draw();
+}
+let format='hex',timer;
+document.addEventListener('click',async event=>{
+  const b=event.target.closest('button');
+  if(!b)return;
+  if(b.parentElement.id==='scheme')return theme(b.value);
+  if(b.parentElement.id==='format'){format=b.value;select('format',format);return;}
+  const value=format==='hex'?get(b.dataset.key):'var(--'+b.dataset.key+')';
+  try{await navigator.clipboard.writeText(value);el('notice').textContent='已复制 '+value;}
+  catch{el('notice').textContent='可选中此值复制  '+value;}
+  clearTimeout(timer);
+  timer=setTimeout(()=>el('notice').textContent='',2400);
+});
+draw();
+select('scheme',matchMedia('(prefers-color-scheme:dark)').matches?'dark':'light');
+</script>
+</body>
+</html>

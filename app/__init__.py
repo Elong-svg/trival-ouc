@@ -1,4 +1,5 @@
 """Application factory and Gunicorn entry point."""
+import mimetypes
 import os
 from pathlib import Path
 
@@ -28,6 +29,8 @@ def _knowledge():
 
 
 def create_app(config=None):
+    # Some Windows registries map .svg to image/svg, which breaks external <use>.
+    mimetypes.add_type('image/svg+xml', '.svg')
     app = Flask(__name__, static_folder=str(ROOT / "static"), static_url_path="")
     env = {**dotenv_values(ROOT / ".env"), **dotenv_values(ROOT / ".env.local")}
     revision = ROOT / "REVISION"

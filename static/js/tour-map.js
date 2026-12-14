@@ -2,6 +2,7 @@ import { SPOTS, ROUTES, CATEGORY_CONFIG } from './tour-data.js';
 
 import { loadMapPlugin, OUC_CENTER } from './amap.js';
 import { escapeHtml } from './utils.js';
+import { icon } from './icons.js';
 
 export class TourMap {
   constructor(containerId) {
@@ -62,15 +63,15 @@ export class TourMap {
 
     const info = document.createElement('div');
     info.innerHTML = `
-      <div style="padding:12px 16px;min-width:220px">
-        <div style="font-weight:700;font-size:15px;margin-bottom:6px">${escapeHtml(poi.name)}</div>
-        <div style="font-size:12px;color:#666;margin-bottom:12px">${escapeHtml(poi.address || poi.district || '')}</div>
-        <div style="display:flex;gap:10px">
-          <button class="route-btn" data-type="walking" style="flex:1;padding:10px;border:none;border-radius:8px;background:#3B82F6;color:white;font-size:14px;font-weight:600;cursor:pointer">🚶 步行</button>
-          <button class="route-btn" data-type="driving" style="flex:1;padding:10px;border:none;border-radius:8px;background:#10B981;color:white;font-size:14px;font-weight:600;cursor:pointer">🚗 驾车</button>
+      <div class="spot-info">
+        <div class="spot-info-name">${icon('map-pin', 16)} ${escapeHtml(poi.name)}</div>
+        <div class="spot-info-desc">${escapeHtml(poi.address || poi.district || '')}</div>
+        <div class="spot-info-btns">
+          <button type="button" class="spot-info-btn" data-type="walking">${icon('footprints', 14)} 步行</button>
+          <button type="button" class="spot-info-btn" data-type="driving">${icon('car', 14)} 驾车</button>
         </div>
       </div>`;
-    info.querySelectorAll('.route-btn').forEach(btn => {
+    info.querySelectorAll('button').forEach(btn => {
       btn.onclick = () => {
         this.infoWindow.close();
         this._planRoute(OUC_CENTER, loc, btn.dataset.type, poi.name);
@@ -113,8 +114,14 @@ export class TourMap {
         });
         const km = route.distance ? (route.distance / 1000).toFixed(1) : '--';
         const min = route.time ? Math.round(route.time / 60) : '--';
-        const icon = type === 'walking' ? '🚶' : '🚗';
-        this.infoWindow.setContent(`<div style="padding:12px 16px;min-width:220px"><div style="font-weight:700;font-size:14px;margin-bottom:4px">${icon} ${type === 'walking' ? '步行' : '驾车'}路线</div><div style="font-size:12px;color:#888;margin-bottom:10px">${escapeHtml(poiName || '')}</div><div style="display:flex;gap:20px;font-size:14px;color:#333"><span>📍 ${km}公里</span><span>⏱ ${min}分钟</span></div></div>`);
+        const modeIcon = icon(type === 'walking' ? 'footprints' : 'car', 14);
+        this.infoWindow.setContent(`
+          <div class="spot-info">
+            <div class="spot-info-name">${modeIcon} ${type === 'walking' ? '步行' : '驾车'}路线</div>
+            <div class="spot-info-desc">${escapeHtml(poiName || '')}</div>
+            <div class="spot-info-meta"><span>${icon('map-pin', 14)} ${km}公里</span><span>${icon('timer', 14)} ${min}分钟</span></div>
+          </div>
+        `);
         this.infoWindow.open(this.map, r.destination || end);
         this.map.setFitView(null, false, [80, 20, 80, 20]);
       });
@@ -132,34 +139,35 @@ export class TourMap {
   }
 
   _initMapButtons() {
+    const tools = document.createElement('div');
+    tools.className = 'tour-map-tools';
+
     const locateBtn = document.createElement('button');
     locateBtn.type = 'button';
     locateBtn.setAttribute('aria-label', '回到鱼山校园');
     locateBtn.className = 'map-locate-btn';
-    locateBtn.innerHTML = '<svg width="20" height="20" viewBox="0 0 20 20" fill="none"><circle cx="10" cy="10" r="3" stroke="currentColor" stroke-width="1.5"/><circle cx="10" cy="10" r="7" stroke="currentColor" stroke-width="1.5" stroke-dasharray="2 2"/><line x1="10" y1="1" x2="10" y2="5" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/><line x1="10" y1="15" x2="10" y2="19" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/><line x1="1" y1="10" x2="5" y2="10" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/><line x1="15" y1="10" x2="19" y2="10" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg>';
+    locateBtn.innerHTML = icon('locate-fixed', 20);
     locateBtn.addEventListener('click', () => {
       this._clearTemp();
       this.map.setCenter(OUC_CENTER);
       this.map.setZoom(17);
     });
-    this.map.getContainer().appendChild(locateBtn);
 
     const zoomIn = document.createElement('button');
     zoomIn.type = 'button';
     zoomIn.setAttribute('aria-label', '放大地图');
     zoomIn.className = 'map-zoom-btn';
-    zoomIn.innerHTML = '+';
+    zoomIn.innerHTML = icon('plus', 20);
     zoomIn.addEventListener('click', () => this.map.zoomIn());
-    this.map.getContainer().appendChild(zoomIn);
 
     const zoomOut = document.createElement('button');
     zoomOut.type = 'button';
     zoomOut.setAttribute('aria-label', '缩小地图');
     zoomOut.className = 'map-zoom-btn';
-    zoomOut.style.bottom = '212px';
-    zoomOut.innerHTML = '−';
+    zoomOut.innerHTML = icon('minus', 20);
     zoomOut.addEventListener('click', () => this.map.zoomOut());
-    this.map.getContainer().appendChild(zoomOut);
+    tools.append(zoomOut, zoomIn, locateBtn);
+    this.map.getContainer().appendChild(tools);
   }
 
   loadRoute(routeId) {
@@ -233,8 +241,8 @@ export class TourMap {
         <div class="spot-info-name">${spot.title || spot.name}</div>
         <div class="spot-info-desc">${spot.shortDesc}</div>
         <div class="spot-info-btns">
-          <button class="spot-info-btn">AI讲解</button>
-          <button class="spot-info-btn">确认到达</button>
+          <button type="button" class="spot-info-btn">${icon('mic', 14)} AI讲解</button>
+          <button type="button" class="spot-info-btn">${icon('check', 14)} 确认到达</button>
         </div>
       </div>
     `;

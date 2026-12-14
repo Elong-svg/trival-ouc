@@ -1,35 +1,55 @@
+/* 小探 · 海大蓝。基础色只在这里定义，页面优先按用途选色。 */
 :root {
-  --blue-50: #E3F2FD;
-  --blue-100: #BBDEFB;
-  --blue-200: #90CAF9;
-  --blue-300: #64B5F6;
-  --blue-400: #42A5F5;
-  --blue-500: #1E88E5;
-  --blue-600: #1976D2;
-  --blue-700: #1565C0;
-  --blue-800: #0D47A1;
-  --blue-900: #0A3D91;
-  
+  color-scheme: light dark;
+  --blue-50: #EAF3FF;
+  --blue-100: #D6E9FF;
+  --blue-200: #B5D6FF;
+  --blue-300: #85BAFF;
+  --blue-400: #5197F1;
+  --blue-500: #2575DE;
+  --blue-600: #125DC7;
+  --blue-700: #0B4DA8;
+  --blue-800: #103F85;
+  --blue-900: #112F60;
+
   --gray-0: #FFFFFF;
-  --gray-50: #F8FAFC;
-  --gray-100: #F1F5F9;
-  --gray-200: #E2E8F0;
-  --gray-300: #CBD5E1;
-  --gray-400: #94A3B8;
-  --gray-500: #64748B;
-  --gray-600: #475569;
-  --gray-700: #334155;
-  --gray-800: #1E293B;
-  --gray-900: #0F172A;
-  
-  --success: #10B981;
-  --warning: #F59E0B;
-  --error: #EF4444;
-  --info: #3B82F6;
-  
-  --font-sans: 'Inter', 'Microsoft YaHei', -apple-system, BlinkMacSystemFont, sans-serif;
-  --font-mono: 'JetBrains Mono', 'Consolas', monospace;
-  
+  --gray-50: #F7F9FC;
+  --gray-100: #EFF3F9;
+  --gray-200: #DFE7F2;
+  --gray-300: #C2D0E2;
+  --gray-400: #8397B3;
+  --gray-500: #61738D;
+  --gray-600: #52657C;
+  --gray-700: #394F6C;
+  --gray-800: #233B59;
+  --gray-900: #142846;
+
+  --ink: var(--gray-900);
+  --sub: var(--gray-600);
+  --back: var(--gray-50);
+  --panel: var(--gray-0);
+  --line: var(--gray-200);
+  --blue: var(--blue-600);
+  --tint: var(--blue-50);
+  --success: #087362;
+  --warning: #915000;
+  --danger: #B42D44;
+  --success-bg: #DFF7EF;
+  --warning-bg: #FFF2D8;
+  --danger-bg: #FFEEF1;
+  --violet: #6844A3;
+  --violet-bg: #F1ECFF;
+  --error: var(--danger);
+  --info: var(--blue);
+  /* 白字主按钮保持深蓝底，链接色随明暗主题切换。 */
+  --action: #125DC7;
+  --action-hover: #0B4DA8;
+  --gradient-blue: linear-gradient(145deg, #1971DA, var(--action) 66%, var(--action-hover));
+  --gradient-light: linear-gradient(180deg, var(--back), var(--panel));
+
+  --font-sans: -apple-system, BlinkMacSystemFont, 'Segoe UI', 'PingFang SC', 'Microsoft YaHei', sans-serif;
+  --font-mono: ui-monospace, 'SFMono-Regular', Consolas, monospace;
+
   --text-xs: 12px;
   --text-sm: 14px;
   --text-base: 16px;
@@ -37,12 +57,12 @@
   --text-xl: 24px;
   --text-2xl: 32px;
   --text-3xl: 40px;
-  
+
   --font-normal: 400;
   --font-medium: 500;
   --font-semibold: 600;
   --font-bold: 700;
-  
+
   --space-1: 4px;
   --space-2: 8px;
   --space-3: 12px;
@@ -54,48 +74,93 @@
   --space-12: 48px;
   --space-16: 64px;
   --space-20: 80px;
-  
+
   --radius-sm: 8px;
   --radius-md: 12px;
   --radius-lg: 16px;
   --radius-xl: 20px;
   --radius-2xl: 24px;
   --radius-full: 9999px;
-  
-  --shadow-xs: 0 1px 2px rgba(0, 0, 0, 0.04);
-  --shadow-sm: 0 1px 3px rgba(0, 0, 0, 0.06), 0 1px 2px rgba(0, 0, 0, 0.04);
-  --shadow-md: 0 4px 6px -1px rgba(0, 0, 0, 0.08), 0 2px 4px -1px rgba(0, 0, 0, 0.04);
-  --shadow-lg: 0 10px 15px -3px rgba(0, 0, 0, 0.08), 0 4px 6px -2px rgba(0, 0, 0, 0.04);
-  --shadow-xl: 0 20px 25px -5px rgba(0, 0, 0, 0.08), 0 10px 10px -5px rgba(0, 0, 0, 0.04);
-  --shadow-blue: 0 4px 14px rgba(30, 136, 229, 0.25);
-  
-  --border-default: 1px solid var(--gray-200);
+
+  --shadow-xs: 0 1px 2px #14284609;
+  --shadow-sm: 0 2px 5px #1428460B;
+  --shadow-md: 0 8px 20px -8px #112F601F;
+  --shadow-lg: 0 12px 32px -10px #112F6026;
+  --shadow-xl: 0 18px 44px -10px #112F6033;
+  --shadow-blue: 0 4px 14px -3px #125DC74D;
+  --lift: 0 10px 30px -16px #112F6029, var(--shadow-xs);
+  --border-default: 1px solid var(--line);
   --border-light: 1px solid var(--gray-100);
-  
-  --glass-bg: rgba(255, 255, 255, 0.85);
-  --glass-border: 1px solid rgba(255, 255, 255, 0.3);
-  --glass-shadow: 0 8px 32px rgba(0, 0, 0, 0.08);
-  
+
+  --glass: rgb(255 255 255 / 82%);
+  --glass-blur: saturate(155%) blur(20px);
+  --glint: inset 0 1px 0 #FFFFFF, inset 0 0 0 1px #FFFFFF80;
+  --glass-border: 1px solid rgb(18 82 164 / 15%);
+  --glass-shadow: var(--glint), 0 2px 6px #102F600A, 0 14px 36px -10px #173E7A33;
+
   --ease-default: cubic-bezier(0.16, 1, 0.3, 1);
   --ease-fast: cubic-bezier(0.3, 0, 0.2, 1);
   --ease-bounce: cubic-bezier(0.34, 1.56, 0.64, 1);
-  
+
   --duration-fast: 150ms;
   --duration-normal: 200ms;
   --duration-slow: 300ms;
-  
-  --gradient-blue: linear-gradient(135deg, var(--blue-500) 0%, var(--blue-700) 100%);
-  --gradient-light: linear-gradient(180deg, var(--gray-50) 0%, var(--gray-0) 100%);
 }
 
-[data-theme="dark"] {
-  --blue-50: #0D47A1;
-  --blue-500: #42A5F5;
-  --gray-0: #1F2937;
-  --gray-50: #111827;
-  --gray-100: #374151;
-  --gray-200: #4B5563;
-  --gray-700: #E5E7EB;
-  --gray-900: #F9FAFB;
-  --glass-bg: rgba(31, 41, 55, 0.85);
+@media (prefers-color-scheme: dark) {
+  :root {
+    --gray-0: #19273B;
+    --gray-50: #101A2A;
+    --gray-100: #213149;
+    --gray-200: #334761;
+    --gray-300: #4E6582;
+    --gray-400: #8B9FBC;
+    --gray-500: #A6BAD3;
+    --gray-600: #B3C5DD;
+    --gray-700: #CEE0F4;
+    --gray-800: #DFEBFA;
+    --gray-900: #F1F6FF;
+    --blue-50: #203B60;
+    --blue-100: #254F81;
+    --blue-200: #316497;
+    --blue-300: #5796E2;
+    --blue-400: #70ACF4;
+    --blue-500: #85BAFF;
+    --blue-600: #98C6FF;
+    --blue-700: #B5D6FF;
+    --blue-800: #CFE5FF;
+    --blue-900: #E2F0FF;
+    --success: #6DE0BD;
+    --warning: #FFCB7D;
+    --danger: #FF98A8;
+    --success-bg: #113C38;
+    --warning-bg: #443420;
+    --danger-bg: #4B2631;
+    --violet: #D0B8FF;
+    --violet-bg: #3D315D;
+    --glass: rgb(25 39 59 / 88%);
+    --glint: inset 0 1px 0 #FFFFFF12;
+    --glass-border: 1px solid rgb(168 207 255 / 24%);
+    --glass-shadow: var(--glint), 0 8px 32px #0004;
+    --lift: 0 8px 28px -8px #0003;
+  }
+}
+
+@media (prefers-reduced-transparency: reduce), (prefers-contrast: more) {
+  :root {
+    --glass: var(--panel);
+    --glass-blur: none;
+    --glass-border: 1px solid var(--gray-300);
+    --glint: inset 0 0 transparent;
+    --glass-shadow: 0 2px 6px #102F600A, 0 14px 36px -10px #173E7A33;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
 }

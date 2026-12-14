@@ -75,7 +75,7 @@
 
 .new-chat-btn:hover {
   transform: translateY(-1px);
-  box-shadow: 0 6px 20px rgba(30, 136, 229, 0.35);
+  box-shadow: 0 5px 16px -3px #125DC766;
 }
 
 .new-chat-btn:active {
@@ -253,7 +253,7 @@
   width: auto;
   min-width: 0;
   height: 100%;
-  background: #edf2f7;
+  background: var(--panel);
   border-color: var(--assistant-line);
 }
 
@@ -269,41 +269,22 @@
 }
 
 .assistant-sidebar .user-avatar {
-  width: 42px;
-  height: 42px;
-  border-radius: 11px;
-  border: 1px solid #d3dfec;
+  width: 48px;
+  height: 48px;
+  border-radius: 50%;
+  border: var(--border-default);
 }
 
 .assistant-sidebar .user-name {
-  color: var(--assistant-ink);
+  color: var(--blue);
   background: none;
   -webkit-text-fill-color: currentColor;
-  font-size: 1rem;
-  line-height: 1.35;
+  line-height: 1.25;
   font-weight: 700;
 }
 
 .assistant-sidebar .user-status {
-  color: #50647a;
-  font-size: 0.75rem;
-  margin: 2px 0 0;
-}
-
-.assistant-sidebar .new-chat-btn {
-  justify-content: flex-start;
-  border: 1px solid #cbdbea;
-  border-radius: 11px;
-  color: var(--assistant-blue);
-  background: #fff;
-  box-shadow: none;
-  font-weight: 650;
-}
-
-.assistant-sidebar .new-chat-btn:hover {
-  background: #f6faff;
-  border-color: #9ebbd5;
-  transform: none;
+  color: var(--sub);
 }
 
 .assistant-sidebar .sidebar-nav {
@@ -317,7 +298,7 @@
   min-height: 44px;
   margin: 0;
   border-radius: 8px;
-  color: #344f68;
+  color: var(--gray-800);
 }
 
 .assistant-sidebar .nav-item svg,
@@ -327,7 +308,7 @@
 
 .assistant-sidebar .nav-item:hover,
 .assistant-sidebar .sidebar-link:hover {
-  background: #e1ebf4;
+  background: var(--tint);
   color: var(--assistant-blue);
 }
 
@@ -341,7 +322,7 @@
 .assistant-sidebar .history-section-title {
   margin: 2px 6px 8px;
   padding: 0 4px;
-  color: #51677d;
+  color: var(--sub);
   font-size: 0.75rem;
   letter-spacing: 0;
 }
@@ -349,7 +330,7 @@
 .history-empty {
   padding: 5px 10px;
   font-size: 0.8125rem;
-  color: #52677a;
+  color: var(--sub);
 }
 
 .assistant-sidebar .history-item {
@@ -361,7 +342,7 @@
 
 .assistant-sidebar .history-item:hover,
 .assistant-sidebar .history-item.active {
-  background: #e0ebf5;
+  background: var(--tint);
 }
 
 .assistant-sidebar .history-item-content {
@@ -379,7 +360,7 @@
 }
 
 .assistant-sidebar .history-item-time {
-  color: #51677d;
+  color: var(--sub);
 }
 
 .assistant-sidebar .history-item-icon {
@@ -402,11 +383,11 @@
 .assistant-sidebar .delete-btn {
   min-width: 44px;
   min-height: 44px;
-  color: #52677a;
+  color: var(--sub);
 }
 
 .assistant-sidebar .delete-btn:hover {
-  color: #a12c38;
+  color: var(--danger);
 }
 
 .assistant-sidebar .sidebar-footer {
@@ -426,7 +407,7 @@ dialog.video-modal {
   overflow: auto;
   border: 0;
   border-radius: 18px;
-  background: #fff;
+  background: var(--panel);
   color: var(--assistant-ink);
   box-shadow: 0 20px 70px rgb(7 29 48 / 28%);
   opacity: 1;
@@ -442,9 +423,11 @@ dialog.video-modal::backdrop {
 }
 
 dialog.video-modal .video-modal-header {
+  display: flex;
+  justify-content: space-between;
   align-items: center;
   padding: 12px 16px;
-  background: #fff;
+  background: var(--panel);
 }
 
 dialog.video-modal h2 {

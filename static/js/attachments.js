@@ -1,10 +1,9 @@
 import { escapeHtml } from './utils.js';
+import { icon } from './icons.js';
 
 const IMAGE_TYPES = { png: 'image/png', jpg: 'image/jpeg', jpeg: 'image/jpeg', webp: 'image/webp', gif: 'image/gif' };
 const DOCUMENT_TYPES = new Set(['pdf', 'docx', 'txt', 'md']);
 const MiB = 1024 * 1024;
-const arrow = '<svg aria-hidden="true" viewBox="0 0 16 16" fill="none"><path d="M3 8h10M9 4l4 4-4 4" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg>';
-const documentIcon = '<svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8l-6-6zm0 0v6h6M8 13h8m-8 4h8"/></svg>';
 
 export function isChatImage(src) {
   return typeof src === 'string' && /^data:image\/(?:png|jpe?g|webp|gif);base64,[A-Za-z0-9+/]+={0,2}$/i.test(src);
@@ -216,13 +215,13 @@ export class Attachments {
     const attributes = ' data-type="' + type + '" data-index="' + index + '"';
     const preview = isImage
       ? '<div class="attachment-image-wrapper"><img src="' + escapeHtml(item.base64) + '" alt="' + name + '"></div>'
-      : '<div class="attachment-file-wrapper"><div class="attachment-file-icon">' + documentIcon +
+      : '<div class="attachment-file-wrapper"><div class="attachment-file-icon">' + icon('file-text', 24) +
         '</div><div class="attachment-file-info"><div class="attachment-file-name" title="' + name + '">' + name +
         '</div><div class="attachment-file-size">' + this.formatFileSize(item.size) + '</div></div></div>';
     const label = isImage ? '解释图片' : '阅读文件';
     return '<div class="attachment-item"' + attributes + '>' + preview +
-      '<button type="button" class="attachment-action"' + attributes + ' aria-label="' + label + ' ' + name + '"><span>' + label + '</span>' + arrow + '</button>' +
-      '<button type="button" class="attachment-remove"' + attributes + ' aria-label="移除 ' + name + '">×</button></div>';
+      '<button type="button" class="attachment-action"' + attributes + ' aria-label="' + label + ' ' + name + '"><span>' + label + '</span>' + icon('arrow-right') + '</button>' +
+      '<button type="button" class="attachment-remove"' + attributes + ' aria-label="移除 ' + name + '">' + icon('x', 14) + '</button></div>';
   }
 
   formatFileSize(bytes) {

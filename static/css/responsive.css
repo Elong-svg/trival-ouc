@@ -51,7 +51,9 @@
     grid-template-columns: 44px minmax(0, 1fr) 44px;
     align-items: center;
     padding: calc(4px + env(safe-area-inset-top)) 9px 4px;
-    background: #f8fafc;
+    background: var(--glass);
+    -webkit-backdrop-filter: var(--glass-blur);
+    backdrop-filter: var(--glass-blur);
     color: var(--assistant-ink);
     border-bottom: 1px solid var(--assistant-line);
   }
@@ -96,7 +98,7 @@
   }
 }
 
-@media (max-width: 859px) and (max-height: 570px) {
+@media (max-height: 570px) {
   .assistant-sidebar {
     overflow-y: auto;
   }

@@ -2,15 +2,15 @@
   height: auto;
   min-height: 100dvh;
   overflow-y: auto;
-  background: #f8fafc;
-  color: #132c42;
-  --info-blue: #14558a;
+  background: var(--back);
+  color: var(--ink);
   --info-padding: clamp(16px, 4vw, 36px);
 }
 
 .info-header {
   padding-top: env(safe-area-inset-top);
-  border-bottom: 1px solid #dce5ee;
+  border-bottom: 1px solid var(--line);
+  background: var(--panel);
 }
 
 .info-header-inner,
@@ -33,10 +33,21 @@
   display: inline-flex;
   align-items: center;
   gap: 5px;
-  color: var(--info-blue);
+  color: var(--blue);
   font-weight: 600;
   font-size: 0.9375rem;
 }
+
+.info-header .secondary-back svg {
+  box-sizing: content-box;
+  padding: 8px;
+  border-radius: 50%;
+  background: var(--tint);
+}
+
+.info-page :focus-visible { outline-color: var(--blue); }
+
+.info-page a svg { flex: none; }
 
 .info-header a:hover,
 .info-link:hover,
@@ -78,7 +89,7 @@
   align-items: center;
   min-height: 94px;
   padding: 10px 0;
-  border-bottom: 1px solid #dce5ee;
+  border-bottom: 1px solid var(--line);
 }
 
 .resource-row h3 {
@@ -88,13 +99,16 @@
 .resource-row p,
 .contact-location address,
 .contact-status {
-  color: #50667a;
+  color: var(--sub);
   font-size: 0.875rem;
   overflow-wrap: anywhere;
 }
 
 .resource-action {
-  color: var(--info-blue);
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  color: var(--blue);
   font-size: 0.875rem;
   font-weight: 650;
   white-space: nowrap;
@@ -105,7 +119,7 @@
 .contact-location img {
   width: 100%;
   object-fit: cover;
-  background: #e5edf4;
+  background: var(--tint);
 }
 
 .resource-row img {
@@ -131,7 +145,7 @@
   align-items: center;
   gap: 4px;
   min-height: 44px;
-  color: var(--info-blue);
+  color: var(--blue);
   font-weight: 600;
   font-size: 0.875rem;
 }

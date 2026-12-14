@@ -1,33 +1,33 @@
 import { buildPrompt } from './prompt.js';
-import { chatEvents, messagePayload } from './chat-api.js';
+import { chatEvents, messagePayload, restoreReply } from './chat-api.js';
 import { stopSpeech, toggleSpeech } from './speech.js';
 import { escapeHtml } from './utils.js';
 import { isChatImage } from './attachments.js';
 import storage from './storage.js';
 import { renderMarkdown } from './markdown.js';
 import sidebar from './sidebar.js';
+import { icon } from './icons.js';
 
 const CLASSROOM_SESSION = 'yx.session.classroom';
 
 const actions = {
-  regenerate: ['重新生成', '<path d="M2 8a6 6 0 0 1 10.5-4M14 8a6 6 0 0 1-10.5 4M12 2v4H8m-4 8v-4h4"/>'],
-  copy: ['复制', '<rect x="5" y="5" width="9" height="9" rx="1.5"/><path d="M11 5V3.5A1.5 1.5 0 0 0 9.5 2h-6A1.5 1.5 0 0 0 2 3.5v6A1.5 1.5 0 0 0 3.5 11H5"/>'],
-  speak: ['语音朗读', '<path d="M3 6v4h3l4 4V2L6 6H3zm8.5-.5a3 3 0 0 1 0 5M13 4a5 5 0 0 1 0 8"/>'],
-  like: ['有帮助', '<path d="M4 6v7h2V6H4zm2 0 1-4h1a1 1 0 0 1 1 1v3h4a1 1 0 0 1 1 1l-1 5a1 1 0 0 1-1 1H6"/>'],
-  dislike: ['没帮助', '<path d="M4 10V3h2v7H4zm2 0 1 4h1a1 1 0 0 0 1-1v-3h4a1 1 0 0 0 1-1l-1-5a1 1 0 0 0-1-1H6"/>'],
-  share: ['分享', '<path d="M8 11V2M5 5l3-3 3 3M5 7H3v7h10V7h-2"/>'],
-  edit: ['编辑后重发', '<path d="m11.5 2.5 2 2L5 13H3v-2l8.5-8.5z"/>']
+  regenerate: ['重新生成', 'refresh-cw'],
+  copy: ['复制', 'copy'],
+  speak: ['语音朗读', 'volume-2'],
+  like: ['有帮助', 'thumbs-up'],
+  dislike: ['没帮助', 'thumbs-down'],
+  share: ['分享', 'share'],
+  edit: ['编辑后重发', 'square-pen']
 };
 
 function actionButton(action, message) {
-  const [label, icon] = actions[action];
+  const [label, symbol] = actions[action];
   const selected = message.feedback === action;
   const press = ['speak', 'like', 'dislike'].includes(action) ? ' aria-pressed="' + selected + '"' : '';
   const data = ['copy', 'share', 'edit'].includes(action) ? ' data-content="' + escapeHtml(message.content) + '"' : '';
   return '<button type="button" class="action-btn ' + action + '-btn' + (selected ? ' active' : '') +
     '" data-action="' + action + '" aria-label="' + label + '" title="' + label + '"' + press + data + '>' +
-    '<svg aria-hidden="true" width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">' +
-    icon + '</svg></button>';
+    icon(symbol) + '</button>';
 }
 
 class ChatManager {
@@ -303,35 +303,27 @@ class ChatManager {
     const reply = this.renderMessage(pending, index);
     const body = reply.querySelector('.message-content');
     const status = reply.querySelector('.generation-status');
-    const thinking = reply.querySelector('.thinking-content');
-    const thinkingText = thinking.querySelector('.thinking-content-text');
     if (restoreFocus) status.focus({ preventScroll: true });
     if (isLatest) this.scrollToBottom();
 
     let content = '';
-    let reasoning = '';
     let paintedContent = '';
-    let paintedReasoning = '';
     let truncated = false;
-    let thinkingTextLabel = '';
+    let repeated = false;
+    let statusLabel = status.textContent;
     let frame = 0;
     this.keepInterruptedReply = () => {
       if (previous && !previous.status) return;
       this.messages[index] = {
         role: 'assistant', content: content || previous?.content || '',
-        reasoning: reasoning || previous?.reasoning || '', status: 'stopped', notice: '已停止生成'
+        status: 'stopped', notice: '已停止生成'
       };
       void this.saveCurrentConversation();
     };
     const paint = () => {
       frame = 0;
       const follow = isLatest && this.isNearBottom();
-      if (status.textContent !== thinkingTextLabel) status.textContent = thinkingTextLabel;
-      if (paintedReasoning !== reasoning) {
-        thinking.hidden = !reasoning;
-        thinkingText.innerHTML = renderMarkdown(reasoning);
-        paintedReasoning = reasoning;
-      }
+      if (status.textContent !== statusLabel) status.textContent = statusLabel;
       if (paintedContent !== content) {
         body.innerHTML = renderMarkdown(content);
         paintedContent = content;
@@ -346,31 +338,30 @@ class ChatManager {
       const prompt = buildPrompt(age, subjects, images, files);
       const payload = {
         messages: [{ role: 'system', content: prompt }, ...messagePayload(this.messages.slice(0, index))],
-        age_group: age, enable_thinking: thinkingEnabled
+        age_group: age, enable_thinking: thinkingEnabled === true
       };
       for await (const event of chatEvents(payload, controller.signal)) {
         controller.signal.throwIfAborted();
-        if (event.thinking_start) thinkingTextLabel = '正在思考…';
-        if (event.reasoning) reasoning += event.reasoning;
-        if (event.thinking_end || event.content) thinkingTextLabel = '正在生成…';
+        if (event.thinking_start) statusLabel = '正在思考…';
+        if (event.thinking_end || event.content?.trim()) statusLabel = '正在生成…';
         if (event.content) content += event.content;
         if (event.done) {
-          content = event.full_content || content;
-          reasoning = event.full_reasoning || reasoning;
+          content = event.full_content ?? content;
           truncated = event.truncated === true;
+          repeated = event.repeated === true;
         }
         if (!frame) frame = requestAnimationFrame(paint);
       }
       controller.signal.throwIfAborted();
       if (!content.trim()) throw new Error('未收到有效回复，请重试');
-      result = { role: 'assistant', content, reasoning, truncated };
+      result = { role: 'assistant', content, truncated, repeated };
     } catch (error) {
       const stopped = controller.signal.aborted;
       const errorText = stopped ? '已停止生成' : error.message || '暂时未能生成回复，请重试';
       result = previous && !previous.status
         ? { ...previous, notice: errorText }
         : { role: 'assistant', content: content || previous?.content || '',
-            reasoning: reasoning || previous?.reasoning || '', status: stopped ? 'stopped' : 'failed', notice: errorText };
+            status: stopped ? 'stopped' : 'failed', notice: errorText };
     } finally {
       cancelAnimationFrame(frame);
       if (this.abortController === controller) {
@@ -378,7 +369,6 @@ class ChatManager {
         const follow = isLatest && this.isNearBottom();
         this.messages[index] = result;
         const next = this.renderMessage(result, index);
-        next.querySelector('.thinking-content').open = thinking.open;
         if (focus) next.querySelector('.retry-btn, .regenerate-btn')?.focus({ preventScroll: true });
         if (follow) this.scrollToBottom();
         this.isWaiting = false;
@@ -400,7 +390,7 @@ class ChatManager {
 
   createMessageElement(message, index) {
     const row = document.createElement('article');
-    const { role, content = '', images = [], files = [], reasoning = '', status, notice, truncated } = message;
+    const { role, content = '', images = [], files = [], status, notice, truncated, repeated } = message;
     row.className = 'chat-message message-' + role;
     row.dataset.index = String(index);
     row.setAttribute('aria-label', role === 'assistant' ? '小探的回复' : '你的消息');
@@ -408,7 +398,8 @@ class ChatManager {
       const pending = status === 'pending';
       const retry = status && !pending;
       const body = content ? renderMarkdown(content) : '';
-      const statusText = pending ? '正在准备回复…' : notice || (truncated ? '回复达到长度上限，可以继续提问。' : '');
+      const statusText = pending ? '正在准备回复…' : notice || (repeated
+        ? '已停止重复生成，可以继续提问。' : truncated ? '回复达到长度上限，可以继续提问。' : '');
       const statusHtml = pending || statusText || retry
         ? '<div class="generation-result' + (pending ? ' is-generating' : '') + '"><span class="generation-status" role="status" tabindex="-1">' +
           escapeHtml(statusText) + '</span>' + (retry ? '<button type="button" class="retry-btn" data-action="retry">重试</button>' : '') + '</div>'
@@ -418,16 +409,13 @@ class ChatManager {
           (retry ? [] : ['regenerate']).concat('copy', 'speak', 'like', 'dislike', 'share').map(action => actionButton(action, message)).join('') +
           '</div>' : '';
       row.innerHTML = '<div class="ai-header"><div class="ai-avatar"><img src="/images/campus/assistant.webp" alt=""></div><span class="ai-name">小探</span></div>' +
-        '<details class="thinking-content"' + (reasoning ? '' : ' hidden') + '><summary>思考过程</summary>' +
-        '<div class="thinking-content-text markdown-body">' + renderMarkdown(reasoning) + '</div></details>' +
         '<div class="message-content markdown-body"' + (pending ? ' aria-busy="true"' : '') + '>' + body + '</div>' + statusHtml + toolbar;
     } else if (role === 'user') {
       const previews = images.filter(image => isChatImage(image.base64)).map(image =>
         '<button type="button" class="message-image-button" data-action="preview" aria-label="查看图片 ' + escapeHtml(image.name) + '">' +
         '<img class="message-image" src="' + escapeHtml(image.base64) + '" alt="' + escapeHtml(image.name) + '"></button>');
       const documents = files.map(file => '<div class="message-file">' +
-        '<svg aria-hidden="true" viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.5">' +
-        '<path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8l-6-6zm0 0v6h6M8 13h8m-8 4h8"/></svg>' +
+        icon('file-text', 24) +
         '<div class="message-file-info"><div class="message-file-name">' + escapeHtml(file.filename) + '</div>' +
         '<div class="message-file-type">' + escapeHtml(String(file.fileType || '文件').toUpperCase()) + '</div></div></div>');
       const attachments = [...previews, ...documents];
@@ -483,14 +471,24 @@ class ChatManager {
     this.historyUnsaved = false;
     this.createdAt = conversation.createdAt || new Date().toISOString();
     this.currentConversationId = conversation.id;
-    this.messages = (conversation.messages || []).map(message => message.status === 'pending'
-      ? { ...message, status: 'failed', notice: '上次回复未完成' } : message);
+    let needsCleanup = false;
+    this.messages = (conversation.messages || []).map(message => {
+      const clean = restoreReply(message);
+      if (clean !== message) needsCleanup = true;
+      if (clean !== message && !clean.status && !clean.content?.trim()) {
+        return { ...clean, status: 'failed', notice: '上次回复未完成' };
+      }
+      return clean.status === 'pending' ? { ...clean, status: 'failed', notice: '上次回复未完成' } : clean;
+    });
     if (this.messages.at(-1)?.role === 'user') {
       this.messages.push({ role: 'assistant', content: '', status: 'failed', notice: '上次回复未完成' });
     }
     this.hideWelcomePage();
     this.chatWindow.replaceChildren(...this.messages.map((message, index) => this.createMessageElement(message, index)));
     this.scrollToBottom();
+    if (needsCleanup && this.historyWritable) {
+      void storage.saveConversation({ ...conversation, messages: this.messages }).catch(() => {});
+    }
   }
 
   async saveCurrentConversation() {
@@ -536,7 +534,7 @@ class ChatManager {
     const close = document.createElement('button');
     close.type = 'button';
     close.className = 'image-modal-close';
-    close.textContent = '×';
+    close.innerHTML = icon('x', 20);
     close.setAttribute('aria-label', '关闭图片预览');
     close.addEventListener('click', () => modal.close());
     modal.addEventListener('click', (event) => { if (event.target === modal) modal.close(); });

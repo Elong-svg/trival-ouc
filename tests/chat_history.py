@@ -15,7 +15,7 @@ from tests.portal_smoke import isolated_db
 class Reply:
     status_code = 200
 
-    def iter_lines(self):
+    def iter_lines(self, **kwargs):
         yield b"data: " + json.dumps({"choices": [{"delta": {"content": "模拟观察建议"}}]}).encode()
         yield b"data: [DONE]"
 
@@ -84,7 +84,10 @@ def exercise(browser, base):
       request.onupgradeneeded = () => {
         const db = request.result;
         db.createObjectStore('conversations', {keyPath: 'id'}).put({
-          id: 'legacy-id', title: '旧版个人历史', messages: [{role: 'user', content: '旧版个人问题'}]
+          id: 'legacy-id', title: '旧版个人历史', messages: [
+            {role: 'user', content: '旧版个人问题'},
+            {role: 'assistant', reasoning: '旧版推理字段', content: '<think>旧版推理标签</think>旧版正文。'}
+          ]
         });
         db.createObjectStore('tourSessions', {keyPath: 'id'});
       };
@@ -118,6 +121,19 @@ def exercise(browser, base):
     expect(history(personal)).to_have_text(['旧版个人历史'])
     personal.locator('.history-item-content').click()
     expect(personal.locator('.message-user .message-content')).to_have_text('旧版个人问题')
+    expect(personal.locator('.message-assistant .message-content')).to_have_text('旧版正文。')
+    personal.wait_for_function("""() => new Promise(resolve => {
+      const request = indexedDB.open('YExplorerDB');
+      request.onsuccess = () => {
+        const db = request.result;
+        const read = db.transaction('conversations').objectStore('conversations').get('legacy-id');
+        read.onsuccess = () => {
+          const answer = read.result?.messages.at(-1);
+          resolve(answer?.content === '旧版正文。' && !('reasoning' in answer));
+        };
+        db.close();
+      };
+    })""")
 
     s1.locator('#classroom-link').click()
     switch(s1, 's2')

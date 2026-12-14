@@ -1,3 +1,5 @@
+import { icon } from './icons.js';
+
 // Existing tour coordinates, shared by the two map views.
 export const OUC_CENTER = [120.3369, 36.0636];
 let loading;
@@ -96,9 +98,9 @@ export function mapUnavailable(container, retry) {
   message.innerHTML = `
     <strong>实时地图暂不可用</strong>
     <p role="status">校内景点仍可浏览。</p>
-    <div>
+    <div class="map-fallback-actions">
       <button type="button">重试地图</button>
-      <a href="${amapPlaceUrl()}" aria-label="在高德查看鱼山校区">打开高德 <span aria-hidden="true">↗</span></a>
+      <a href="${amapPlaceUrl()}" aria-label="在高德查看鱼山校区">打开高德 ${icon('arrow-up-right', 14)}</a>
     </div>
   `;
   message.querySelector('button').addEventListener('click', retry, { once: true });

@@ -31,6 +31,14 @@ def configure(app, root):
             initialize(conn, app.config['YX_DEMO'], os.getenv('YX_SEED_PASSWORD'))
         print("YExplorer database ready")
 
+    @app.cli.command('add-campus-samples')
+    def add_campus_samples():
+        from .campus_samples import add_samples
+
+        with database() as conn:
+            count = add_samples(conn)
+        print(f'新增 {count} 门研学示例课程')
+
 
 def database():
     import psycopg
@@ -67,7 +75,7 @@ def transaction(fn):
         try:
             with database() as conn:
                 data = request.get_json(silent=True) if request.method == 'POST' else {}
-                require(isinstance(data, dict), '请求格式错误')
+                require(isinstance(data, dict), '请求格式错误', 400)
                 return fn(conn, data, **kwargs)
         except Rule as exc:
             return jsonify(error=str(exc)), exc.code
@@ -129,6 +137,7 @@ def logout(conn, data):
 @campus.get('/state')
 @transaction
 def state(conn, data):
+    conn.execute('SET TRANSACTION ISOLATION LEVEL REPEATABLE READ READ ONLY')
     return jsonify(snapshot(conn, identity(conn)))
 
 
@@ -138,9 +147,14 @@ def snapshot(conn, me):
     def rows(sql,*args):
         return conn.execute(sql,args).fetchall()
 
-    students = rows("""SELECT id,name FROM accounts a WHERE school=%s AND role='classroom'
+    students = rows("""SELECT id,name,
+        (%s AND EXISTS(SELECT 1 FROM guardians g WHERE g.student=a.id)) AS guardian_bound
+        FROM accounts a WHERE school=%s AND role='classroom'
         AND (%s OR id=%s OR EXISTS(SELECT 1 FROM guardians g WHERE g.student=a.id AND g.guardian=%s))
-        ORDER BY id""",school,staff,uid,uid)
+        ORDER BY id""",role in ('teacher','classroom'),school,staff,uid,uid)
+    if role in ('parent','operations'):
+        for student in students:
+            del student['guardian_bound']
     ids = [s['id'] for s in students]
     courses = rows("""SELECT c.*,day::text AS date,a.name AS mentor FROM courses c JOIN accounts a
         ON a.id=c.teacher WHERE c.school=%s AND (%s OR c.stage IN ('open','closed'))
@@ -164,10 +178,10 @@ def snapshot(conn, me):
     materials = rows('SELECT * FROM materials WHERE course=ANY(%s) ORDER BY id DESC',cids)
     products, orders, events = [], [], []
     if role!='teacher':
+        orders = rows("""SELECT o.* FROM orders o JOIN products p ON p.id=o.product
+                         WHERE p.school=%s AND o.student=ANY(%s) ORDER BY o.id DESC""",school,ids)
         products = rows("""SELECT * FROM products WHERE school=%s AND (listed OR %s
-          OR id IN (SELECT product FROM orders WHERE student=ANY(%s))) ORDER BY id""",
-                        school,role=='operations',ids)
-        orders = rows('SELECT * FROM orders WHERE student=ANY(%s) ORDER BY id DESC',ids)
+          OR id=ANY(%s)) ORDER BY id""",school,role=='operations',[o['product'] for o in orders])
     if role=='operations':
         events = rows("""SELECT e.*,a.name,a.role FROM events e JOIN accounts a ON a.id=e.actor
                          WHERE e.school=%s ORDER BY e.id DESC LIMIT 200""",school)
@@ -179,10 +193,12 @@ def snapshot(conn, me):
 @transaction
 def command(conn, data, action):
     me = identity(conn)
-    kind, key, label = apply(conn, me, action, data)
-    conn.execute("""INSERT INTO events(school,actor,object_type,object_id,label)
-                    VALUES(%s,%s,%s,%s,%s)""",(me['school'],me['id'],kind,key,label))
+    kind, key, label, *details = apply(conn, me, action, data)
+    if kind:
+        conn.execute("""INSERT INTO events(school,actor,object_type,object_id,label)
+                        VALUES(%s,%s,%s,%s,%s)""",(me['school'],me['id'],kind,key,label))
     result = dict(id=key,message=label)
+    result.update(*details)
     if request.args.get('state') == '1':
         result['state'] = snapshot(conn, me)
     return jsonify(result)

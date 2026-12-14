@@ -1,4 +1,7 @@
+import { icon } from './icons.js';
+
 let active = null;
+export const tourSpeakLabel = `${icon('volume-2', 14)} 朗读`;
 
 export function stopSpeech() {
   if (!active) return;
@@ -10,7 +13,7 @@ export function stopSpeech() {
   if (url) URL.revokeObjectURL(url);
   button.classList.remove('speaking', 'playing');
   if (button.hasAttribute('aria-pressed')) button.setAttribute('aria-pressed', 'false');
-  if (label) button.textContent = label;
+  if (label) button.innerHTML = label;
 }
 
 export async function toggleSpeech(content, button, onError, { plainText = false } = {}) {
@@ -19,7 +22,7 @@ export async function toggleSpeech(content, button, onError, { plainText = false
   const text = (plainText ? content : content.replace(/!?\[(.*?)\]\(.*?\)/g, '$1')
     .replace(/<[^>]*>/g, '').replace(/[*#_~`]/g, '')).trim();
   if (sameButton || !text) return;
-  const label = button.classList.contains('tour-tts-btn') ? '🔊 朗读' : '';
+  const label = button.classList.contains('tour-tts-btn') ? tourSpeakLabel : '';
   const session = { controller: new AbortController(), button, label };
   active = session;
   button.classList.add(label ? 'playing' : 'speaking');

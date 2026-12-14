@@ -35,6 +35,7 @@ RICH = """## 鱼山研学路线
 FENCE = chr(96) * 3
 RICH += FENCE + 'text\n' + '记录内容内容内容' * 50 + '\n' + FENCE
 RICH += '\n\n<mark>普通文字</mark>\n\n![替代文字](https://example.invalid/remote.jpg)'
+PARAGRAPH = '先沿着鱼山校区的石阶查看两侧不同颜色的石材，再记录每块石材的纹理和风化状态。'
 PNG = base64.b64decode('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+y7FoAAAAASUVORK5CYII=')
 
 
@@ -47,7 +48,7 @@ class ProviderReply:
         self.status_code = status_code
         self.lines = lines
 
-    def iter_lines(self):
+    def iter_lines(self, **kwargs):
         yield from self.lines
 
     def close(self):
@@ -58,6 +59,9 @@ def exercise(browser, base, platform, width):
     calls = []
     question_counts = Counter()
     unblock = threading.Event()
+    finish_thought = threading.Event()
+    loop_closed = threading.Event()
+    unblock_tour = threading.Event()
 
     def provider(*args, **kwargs):
         payload = kwargs["json"]
@@ -77,8 +81,34 @@ def exercise(browser, base, platform, width):
                 yield b"data: [DONE]"
             return ProviderReply(200, slow())
         if question == '研学路线':
-            return ProviderReply(200, [frame(reasoning_content='对照校区步道'), frame(content=RICH[:28]),
-                                       frame(content=RICH[28:]), b"data: [DONE]"])
+            def rich():
+                yield frame(reasoning_content='对照校区步道')
+                finish_thought.wait(6)
+                yield frame(content='<th')
+                yield frame(content='ink>内部草稿不能显示</thi')
+                yield frame(content='nk>' + RICH[:28])
+                yield frame(content=RICH[28:])
+                yield b"data: [DONE]"
+            return ProviderReply(200, rich())
+        if question == '检查重复':
+            def loop():
+                yield frame(content=PARAGRAPH + '\n\n')
+                yield frame(content=PARAGRAPH[:9])
+                yield frame(content=PARAGRAPH[9:])
+                raise AssertionError('should close before reading the loop tail')
+            reply = ProviderReply(200, loop())
+            reply.close = loop_closed.set
+            return reply
+        if question.startswith('请给我讲解一下'):
+            return ProviderReply(200, [frame(reasoning_content='导游内部推理'), frame(content='<ana'),
+                                       frame(content='lysis>导游内部草稿</analysis>鱼山讲解。'), b"data: [DONE]"])
+        if question == '讲解中停止' and question_counts[question] == 1:
+            def slow_tour():
+                yield frame(content='讲解已返回的内容')
+                unblock_tour.wait(10)
+                yield frame(content='已取消讲解的尾巴')
+                yield b"data: [DONE]"
+            return ProviderReply(200, slow_tour())
         return ProviderReply(200, [frame(content='完成：' + question), b"data: [DONE]"])
 
     with patch("app.chat.requests.post", side_effect=provider):
@@ -100,6 +130,9 @@ def exercise(browser, base, platform, width):
         select('#thinking-toggle-btn').click()
         send('研学路线')
         answer = rows.first
+        expect(answer.locator('.generation-status')).to_have_text('正在思考…')
+        expect(answer.locator('.message-content')).to_be_empty()
+        finish_thought.set()
         expect(answer.locator('h2')).to_have_text('鱼山研学路线')
         expect(answer.locator('strong').last).to_have_text('实地观察（鱼山）')
         expect(answer.locator('table')).to_have_count(1)
@@ -120,11 +153,11 @@ def exercise(browser, base, platform, width):
             sizes = answer.locator(selector).evaluate('(el) => [el.clientWidth, el.scrollWidth]')
             if mobile or selector.endswith('pre'):
                 assert sizes[1] > sizes[0] > 0, (selector, sizes)
-        answer.locator('summary').click()
-        expect(answer.locator('.thinking-content-text')).to_contain_text('对照校区步道')
+        expect(answer.locator('summary')).to_have_count(0)
+        expect(answer).not_to_contain_text('对照校区步道')
+        expect(answer).not_to_contain_text('内部草稿不能显示')
         if os.environ.get('CHAT_QA_SCREENSHOTS'):
             Path('temp/chat-qa').mkdir(parents=True, exist_ok=True)
-            answer.locator('summary').click()
             answer.scroll_into_view_if_needed()
             page.screenshot(path='temp/chat-qa/chat-final-' + platform + '-' + str(width) + '.png')
         if platform == 'chromium':
@@ -169,12 +202,18 @@ def exercise(browser, base, platform, width):
             select('#hamburger-btn').click()
         select('.history-item').first.click()
         expect(rows.first.locator('h2')).to_have_text('鱼山研学路线')
-        rows.first.locator('summary').click()
-        expect(rows.first.locator('.thinking-content-text')).to_have_text('对照校区步道')
+        expect(rows.first).not_to_contain_text('对照校区步道')
+        expect(rows.first).not_to_contain_text('内部草稿不能显示')
         expect(rows.last.locator('.generation-status')).to_have_text('已停止生成')
         expect(rows.last.locator('.message-content')).to_have_text('已经生成部分内容')
         rows.last.get_by_role('button', name='重试').click()
         expect(rows.last.locator('.message-content')).to_have_text('完成：停止并恢复')
+
+        send('检查重复')
+        expect(rows.last.locator('.message-content')).to_have_text(PARAGRAPH)
+        expect(rows.last.locator('.generation-status')).to_have_text('已停止重复生成，可以继续提问。')
+        expect(select('#send-btn')).to_have_attribute('aria-label', '发送消息')
+        assert loop_closed.is_set()
 
         select('#more-btn').click()
         expect(select('#more-btn')).to_have_attribute('aria-expanded', 'true')
@@ -187,6 +226,9 @@ def exercise(browser, base, platform, width):
         send('解读附件')
         expect(rows.last.locator('.message-content')).to_have_text('完成：解读附件')
         sent = calls[-1][1]['messages'][-1]['content']
+        for _, payload in calls[1:]:
+            assert '内部草稿不能显示' not in str(payload['messages'])
+            assert '对照校区步道' not in str(payload['messages'])
         assert sent[0]['image_url']['url'].startswith('data:image/png;base64,')
         assert '潮间带' in sent[1]['text']
         request = select('.message-user').last
@@ -203,6 +245,33 @@ def exercise(browser, base, platform, width):
         expect(select('.attachment-item')).to_have_count(2)
         page.get_by_role('button', name='移除 观察.png').click()
         expect(select('.attachment-item')).to_have_count(1)
+        if mobile:
+            page.goto(base + '/?view=tour')
+            select('[data-grade="middle_school"]').tap()
+            select('.route-card').first.tap()
+            select('.arrive-spot-item').first.tap()
+            select('#guide-btn').tap()
+            tour = select('#chat-messages')
+            expect(tour.locator('.tour-msg-content').last).to_have_text('鱼山讲解。')
+            expect(tour).not_to_contain_text('导游内部')
+            assert calls[-1][1]['thinking']['type'] == 'disabled'
+            select('#chat-input').fill('讲解中停止')
+            select('#chat-send').tap()
+            expect(tour.locator('.tour-msg-content').last).to_have_text('讲解已返回的内容')
+            try:
+                tour.get_by_role('button', name='停止生成').tap()
+                expect(tour.get_by_role('status').last).to_have_text('已停止生成')
+            finally:
+                unblock_tour.set()
+            tour.get_by_role('button', name='重试', exact=True).tap()
+            expect(tour.locator('.tour-msg-content').last).to_have_text('完成：讲解中停止')
+            expect(tour.locator('.tour-msg-user').filter(has_text='讲解中停止')).to_have_count(1)
+            expect(tour).not_to_contain_text('已取消讲解的尾巴')
+            select('#chat-input').fill('检查重复')
+            select('#chat-send').tap()
+            expect(tour.locator('.tour-msg-content').last).to_have_text(PARAGRAPH)
+            expect(tour.get_by_role('status').last).to_have_text('已停止重复生成，可以继续提问。')
+            expect(tour.get_by_role('button', name='停止生成')).to_have_count(0)
         assert not errors, errors
         page.close()
         print(platform, width, 'passed')

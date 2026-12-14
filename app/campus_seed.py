@@ -52,8 +52,9 @@ def initialize(conn, demo=False, password=None):
         (1,'s1','present','p1',now(),now(),NULL,NULL),
         (1,'s2','present','p2',now(),now(),'海星的腕下有很多管足。它们轮流附着、收缩，海星就能向前移动。',NULL),
         (1,'s3','pending',NULL,NULL,NULL,NULL,NULL),
-        (4,'s1','present','p1',now()-interval '7 days',now()-interval '6 days','八关山上的树荫遮住了红瓦屋顶，阶梯沿山坡逐渐升高。','观察很具体。下次可以记录背阴处和向阳处的温度差异。');
-        INSERT INTO visits (course,student,spot) VALUES (1,'s1','gate'),(1,'s2','museum'),(4,'s1','baguan');
+        (4,'s1','present','p1',now()-interval '7 days',current_date-6+time '10:00','八关山上的树荫遮住了红瓦屋顶，阶梯沿山坡逐渐升高。','观察很具体。下次可以记录背阴处和向阳处的温度差异。');
+        INSERT INTO visits (course,student,spot,visited_at) VALUES
+        (1,'s1','gate',now()),(1,'s2','museum',now()),(4,'s1','baguan',current_date-6+time '10:36');
         INSERT INTO materials(course,title,body,pdf) VALUES
         (1,'观察手记怎么写','先描述形态，再推测用途。注意把亲眼观察到的现象和自己的推测分开。',NULL),
         (1,'鱼山校区景点讲解稿','行前阅读，了解本次路线。','景点演讲稿.pdf'),

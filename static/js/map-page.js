@@ -1,5 +1,6 @@
 import { loadMap, loadMapPlugin, observeMapTiles, mapUnavailable, amapPlaceUrl, OUC_CENTER } from './amap.js';
 import { SPOTS, CATEGORY_CONFIG, spotMatches } from './tour-data.js';
+import { icon } from './icons.js';
 
 const spots = Object.values(SPOTS);
 const grid = document.getElementById('scenic-grid');
@@ -22,8 +23,8 @@ for (const [index, spot] of spots.entries()) {
       <h3>${title}</h3>
       <p class="scenic-desc">${spot.shortDesc}</p>
       <div class="scenic-actions">
-        <a href="${amapPlaceUrl(spot.name)}" aria-label="在高德查看${title}">高德地图 <span aria-hidden="true">↗</span></a>
-        <a href="${spot.source}" aria-label="查看${title}的史料">参考资料 <span aria-hidden="true">↗</span></a>
+        <a href="${amapPlaceUrl(spot.name)}" aria-label="在高德查看${title}">高德地图 ${icon('arrow-up-right', 14)}</a>
+        <a href="${spot.source}" aria-label="查看${title}的史料">参考资料 ${icon('arrow-up-right', 14)}</a>
       </div>
     </div>
   `;

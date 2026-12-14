@@ -2,6 +2,7 @@ import { Attachments } from './attachments.js';
 import sidebar from './sidebar.js';
 import chat from './chat.js';
 import router from './router.js';
+import { icon } from './icons.js';
 
 class App {
   constructor() {
@@ -84,65 +85,10 @@ class App {
     this.initAgeSelector();
     this.initVideoModal();
     this.initVoiceInput();
-    this.initSubjectSelector();
     this.initThinkingToggle();
     this.attachments.init();
     this.initHamburgerMenu();
     this.initVisualViewport();
-  }
-
-  initSubjectSelector() {
-    const popup = document.getElementById('subject-popup');
-    const highSchoolOption = document.querySelector('.age-option[data-value="high_school"]');
-    const options = document.querySelectorAll('.subject-option');
-    const confirmBtn = document.getElementById('subject-confirm');
-    if (!popup || !highSchoolOption) return;
-    const selector = document.getElementById('age-selector');
-    const closePopup = () => {
-      popup.classList.remove('show');
-      selector.classList.remove('open');
-      const trigger = document.getElementById('age-trigger');
-      trigger.setAttribute('aria-expanded', 'false');
-      trigger.focus({ preventScroll: true });
-    };
-
-    options.forEach(option => {
-      option.addEventListener('click', () => {
-        const subject = option.dataset.subject;
-
-        if (option.classList.contains('selected')) {
-          this.selectedSubjects = this.selectedSubjects.filter(s => s !== subject);
-          option.classList.remove('selected');
-        } else if (this.selectedSubjects.length < 3) {
-          this.selectedSubjects.push(subject);
-          option.classList.add('selected');
-        }
-
-        this.updateSubjectUI();
-      });
-    });
-
-    confirmBtn.addEventListener('click', () => {
-      if (this.selectedSubjects.length === 3) {
-        confirmBtn.textContent = '✓ 已确认';
-        confirmBtn.disabled = true;
-        options.forEach(opt => {
-          if (!this.selectedSubjects.includes(opt.dataset.subject)) {
-            opt.classList.add('disabled');
-          }
-        });
-        this.updateSelectedSubjectsDisplay();
-        closePopup();
-      }
-    });
-
-    const skipBtn = document.getElementById('subject-skip');
-    if (skipBtn) {
-      skipBtn.addEventListener('click', () => {
-        this.resetSubjectSelection();
-        closePopup();
-      });
-    }
   }
 
   initThinkingToggle() {
@@ -222,40 +168,6 @@ class App {
     this.userInput.addEventListener('blur', update);
   }
 
-  updateSubjectUI() {
-    const confirmBtn = document.getElementById('subject-confirm');
-    const countDisplay = document.querySelector('.subject-count-display');
-    const options = document.querySelectorAll('.subject-option');
-
-    if (!confirmBtn || !countDisplay) return;
-
-    options.forEach(option => option.setAttribute('aria-pressed', String(option.classList.contains('selected'))));
-    confirmBtn.textContent = '确认选择';
-    this.updateSelectedSubjectsDisplay();
-    countDisplay.textContent = `已选 ${this.selectedSubjects.length}/3`;
-
-    if (this.selectedSubjects.length === 3) {
-      countDisplay.classList.add('complete');
-      confirmBtn.disabled = false;
-      options.forEach(opt => {
-        if (!this.selectedSubjects.includes(opt.dataset.subject)) {
-          opt.classList.add('disabled');
-          opt.disabled = true;
-        } else {
-          opt.classList.remove('disabled');
-          opt.disabled = false;
-        }
-      });
-    } else {
-      countDisplay.classList.remove('complete');
-      confirmBtn.disabled = true;
-      options.forEach(opt => {
-        opt.classList.remove('disabled');
-        opt.disabled = false;
-      });
-    }
-  }
-
   updateSelectedSubjectsDisplay() {
     const display = document.getElementById('selected-subjects-display');
     const wrapper = document.getElementById('age-selector');
@@ -278,34 +190,6 @@ class App {
       if (wrapper) wrapper.classList.remove('has-subjects');
       trigger.removeAttribute('aria-label');
     }
-  }
-
-  resetSubjectSelection() {
-    this.selectedSubjects = [];
-
-    const options = document.querySelectorAll('.subject-option');
-    const confirmBtn = document.getElementById('subject-confirm');
-    const countDisplay = document.querySelector('.subject-count-display');
-
-    if (options) {
-      options.forEach(opt => {
-        opt.classList.remove('selected', 'disabled');
-        opt.setAttribute('aria-pressed', 'false');
-        opt.disabled = false;
-      });
-    }
-
-    if (confirmBtn) {
-      confirmBtn.textContent = '确认选择';
-      confirmBtn.disabled = true;
-    }
-
-    if (countDisplay) {
-      countDisplay.textContent = '已选 0/3';
-      countDisplay.classList.remove('complete');
-    }
-
-    this.updateSelectedSubjectsDisplay();
   }
 
   getSelectedSubjects() {
@@ -394,57 +278,78 @@ class App {
   initAgeSelector() {
     const selector = document.getElementById('age-selector');
     const trigger = document.getElementById('age-trigger');
-    const dropdown = document.getElementById('age-dropdown');
     const display = document.getElementById('age-display');
+    const ages = selector.querySelectorAll('.age-option');
     const popup = document.getElementById('subject-popup');
-    if (!selector || !trigger || !dropdown) return;
-    const options = dropdown.querySelectorAll('.age-option');
-    const close = () => {
+    const options = popup.querySelectorAll('.subject-option');
+    const count = popup.querySelector('.subject-count-display');
+    const confirm = document.getElementById('subject-confirm');
+    // Edits in the popup are private to it until the student confirms.
+    let draft = [];
+    const renderSubjects = () => {
+      const complete = draft.length === 3;
+      count.classList.toggle('complete', complete);
+      count.textContent = `已选 ${draft.length}/3`;
+      confirm.disabled = !complete;
+      for (const option of options) {
+        const selected = draft.includes(option.dataset.subject);
+        option.disabled = complete && !selected;
+        option.classList.toggle('selected', selected);
+        option.setAttribute('aria-pressed', String(selected));
+      }
+    };
+    const close = (focus = false) => {
       popup.classList.remove('show');
       selector.classList.remove('open');
       trigger.setAttribute('aria-expanded', 'false');
+      if (focus) trigger.focus({ preventScroll: true });
+    };
+    const commit = (subjects, focus = true) => {
+      this.selectedSubjects = subjects;
+      this.updateSelectedSubjectsDisplay();
+      close(focus);
     };
 
-    trigger.addEventListener('click', (e) => {
-      e.stopPropagation();
-      popup.classList.remove('show');
-      const open = selector.classList.toggle('open');
-      trigger.setAttribute('aria-expanded', String(open));
-      if (open) requestAnimationFrame(() => {
-        if (selector.classList.contains('open')) dropdown.querySelector('.age-option.active').focus({ preventScroll: true });
-      });
+    trigger.addEventListener('click', () => {
+      if (selector.classList.contains('open')) return close();
+      selector.classList.add('open');
+      trigger.setAttribute('aria-expanded', 'true');
+      selector.querySelector('.age-option.active').focus({ preventScroll: true });
     });
-
-    options.forEach(option => {
-      option.addEventListener('click', (e) => {
-        e.stopPropagation();
-        const value = option.dataset.value;
-        const text = option.textContent;
-
-        options.forEach(opt => {
-          opt.classList.toggle('active', opt === option);
-          opt.setAttribute('aria-pressed', String(opt === option));
-        });
-
-        display.textContent = text;
-        if (value === 'high_school') {
-          popup.classList.add('show');
-          popup.querySelector('.subject-option').focus({ preventScroll: true });
-          return;
+    for (const age of ages) {
+      age.addEventListener('click', event => {
+        for (const option of ages) {
+          option.classList.toggle('active', option === age);
+          option.setAttribute('aria-pressed', String(option === age));
         }
-        this.resetSubjectSelection();
-        close();
-        if (e.isTrusted) trigger.focus({ preventScroll: true });
+        display.textContent = age.textContent;
+        if (age.dataset.value !== 'high_school') return commit([], event.isTrusted);
+        draft = [...this.selectedSubjects];
+        renderSubjects();
+        popup.classList.add('show');
+        popup.querySelector('.subject-option:enabled').focus({ preventScroll: true });
       });
+    }
+    for (const option of options) {
+      option.addEventListener('click', () => {
+        const subject = option.dataset.subject;
+        if (draft.includes(subject)) draft = draft.filter(s => s !== subject);
+        else if (draft.length < 3) draft.push(subject);
+        renderSubjects();
+      });
+    }
+    confirm.addEventListener('click', () => commit(draft));
+    document.getElementById('subject-skip').addEventListener('click', () => commit([]));
+    document.addEventListener('click', event => {
+      if (!selector.contains(event.target)) close();
     });
-
-    document.addEventListener('click', (e) => {
-      if (!selector.contains(e.target)) close();
-    });
-    selector.addEventListener('keydown', event => {
-      if (event.key !== 'Escape' || !selector.classList.contains('open')) return;
-      close();
-      trigger.focus({ preventScroll: true });
+    // WebKit may leave focus on <main> after a tap. Escape still closes the popup.
+    document.addEventListener('keydown', event => {
+      if (!selector.classList.contains('open')) return;
+      if (event.key === 'Escape') close(true);
+      if (event.key === 'Tab') requestAnimationFrame(() => {
+        if (!selector.contains(document.activeElement)) close();
+      });
     });
     trigger.disabled = false;
   }
@@ -481,23 +386,14 @@ class App {
     const processing = !chat.isWaiting && this.attachments.pending > 0;
     this.sendBtn.setAttribute('aria-busy', String(processing));
     this.sendBtn.setAttribute('aria-label', chat.isWaiting ? '停止生成' : processing ? '正在处理附件' : '发送消息');
+    const switching = chat.isWaiting !== this.sendBtn.classList.contains('stopping');
+    if (switching) this.sendBtn.innerHTML = icon(chat.isWaiting ? 'square' : 'arrow-up', 20);
     if (chat.isWaiting) {
       this.sendBtn.className = 'send-btn stopping';
       this.sendBtn.disabled = false;
-      this.sendBtn.innerHTML = `
-        <svg width="20" height="20" viewBox="0 0 20 20" fill="none">
-          <circle cx="10" cy="10" r="8" stroke="currentColor" stroke-width="2"/>
-          <rect x="7" y="7" width="6" height="6" rx="1" fill="currentColor"/>
-        </svg>
-      `;
     } else {
       this.sendBtn.className = hasContent && !processing ? 'send-btn active' : 'send-btn';
       this.sendBtn.disabled = !hasContent || processing;
-      this.sendBtn.innerHTML = `
-        <svg width="20" height="20" viewBox="0 0 20 20" fill="none">
-          <path d="M10 16V4m-5 5 5-5 5 5" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>
-        </svg>
-      `;
     }
   }
 }

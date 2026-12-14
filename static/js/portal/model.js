@@ -35,8 +35,24 @@ export const child = () => (teacher||ops)?undefined:
 export const forChild = rows => role==='parent'?rows.filter(row=>row.student===child()?.id):rows;
 export const awaitingConsent = e => e.status==='pending'&&course(e.course)?.stage==='open';
 export const mine = c => records(c).find(e=>e.student===child()?.id);
-export const current = () => db.courses.find(c=>c.stage==='open' && mine(c)?.status==='present') ||
-  db.courses.find(c=>c.stage==='open') || db.courses[0];
+export const canAskForHelp = c => c.stage==='open'&&mine(c)?.status==='present';
+export const canEditMaterials = c => ['draft','returned','open'].includes(c.stage);
+export function bySchedule(courses, day=today()) {
+  return [...courses].sort((a,b)=>{
+    const aPast=a.date<day, bPast=b.date<day;
+    if(aPast!==bPast)return aPast?1:-1;
+    return (aPast?b.date.localeCompare(a.date):a.date.localeCompare(b.date)) ||
+      a.start_time.localeCompare(b.start_time) || a.id-b.id;
+  });
+}
+export function current() {
+  const day=today();
+  const published=bySchedule(db.courses.filter(c=>c.stage==='open'),day);
+  const todayCourses=published.filter(c=>c.date===day);
+  const relevant=c=>teacher?records(c).some(e=>e.status==='present'):mine(c)?.status==='present';
+  return todayCourses.find(relevant) || todayCourses[0] ||
+    published.find(c=>c.date<day&&relevant(c)) || published[0];
+}
 export const enrolled = e => ['approved','present'].includes(e.status);
 export function today(){
   return new Date().toLocaleDateString('sv-SE',{timeZone:'Asia/Shanghai'});
@@ -61,7 +77,9 @@ export async function api(route, data, signal) {
   if (!response.ok) {
     if(response.status===401 && !route.startsWith('login') && sessionStorage.getItem(sessionKey)===token)
       sessionStorage.removeItem(sessionKey);
-    throw new Error(response.status===429?'请求过于频繁，请稍后再试':result?.error || '服务暂时不可用，请稍后重试');
+    const error=new Error(response.status===429?'请求过于频繁，请稍后再试':result?.error || '服务暂时不可用，请稍后重试');
+    error.status=response.status;
+    throw error;
   }
   if(!result)throw new Error('连接中断，请重试');
   return result;

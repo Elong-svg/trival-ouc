@@ -22,20 +22,20 @@
 
 .message-assistant {
   width: 100%;
-  color: #1f2b2e;
+  color: var(--ink);
 }
 
 .message-user {
   align-self: flex-end;
   max-width: min(82%, 38rem);
-  color: #213641;
+  color: var(--ink);
 }
 
 .user-bubble {
   min-width: 0;
   padding: 10px 16px;
   border-radius: 20px 20px 6px 20px;
-  background: #edf4f7;
+  background: var(--tint);
 }
 
 .message-user .message-content {
@@ -55,7 +55,7 @@
   flex: none;
   overflow: hidden;
   border-radius: 50%;
-  background: #eff5f8;
+  background: var(--tint);
 }
 
 .ai-avatar img {
@@ -67,7 +67,7 @@
 .ai-name {
   font-size: 14px;
   font-weight: 650;
-  color: #273c45;
+  color: var(--ink);
 }
 
 .markdown-body {
@@ -87,7 +87,7 @@
 
 .markdown-body :is(h1, h2, h3, h4, h5, h6) {
   margin: 1.2em 0 0.45em;
-  color: #182b32;
+  color: var(--ink);
   font-weight: 680;
   line-height: 1.38;
 }
@@ -112,11 +112,11 @@
 .markdown-body li > :is(ul, ol) { margin: 0.22em 0 0.45em; }
 .markdown-body li > p { margin-bottom: 0.45em; }
 .markdown-body li > p:last-child { margin-bottom: 0; }
-.markdown-body li::marker { color: #476676; }
+.markdown-body li::marker { color: var(--sub); }
 .markdown-body strong { font-weight: 685; }
 
 .markdown-body a {
-  color: #075c8d;
+  color: var(--blue);
   text-decoration: underline;
   text-decoration-thickness: 0.08em;
   text-underline-offset: 0.16em;
@@ -125,17 +125,17 @@
 .markdown-body blockquote {
   margin: 0.9em 0;
   padding: 9px 14px;
-  border-inline-start: 3px solid #9eb9c5;
+  border-inline-start: 3px solid var(--blue-300);
   border-radius: 0 8px 8px 0;
-  background: #f3f7f8;
-  color: #42545d;
+  background: var(--panel);
+  color: var(--sub);
 }
 
 .markdown-body blockquote > :last-child { margin-bottom: 0; }
 
 .markdown-body hr {
   border: 0;
-  border-top: 1px solid #dbe3e7;
+  border-top: 1px solid var(--line);
   margin: 1.35em 0;
 }
 
@@ -147,19 +147,19 @@
 }
 
 .markdown-body code {
-  font-family: ui-monospace, 'SFMono-Regular', Consolas, monospace;
+  font-family: var(--font-mono);
   font-size: 0.88em;
-  background: #edf3f6;
+  background: var(--gray-100);
   border-radius: 4px;
   padding: 0.1em 0.32em;
-  color: #284653;
+  color: var(--ink);
 }
 
 .markdown-table,
 .markdown-code {
   max-width: 100%;
   margin: 1em 0;
-  border: 1px solid #dce5e9;
+  border: 1px solid var(--line);
   border-radius: 12px;
 }
 
@@ -184,16 +184,16 @@
 
 .markdown-table th {
   text-align: start;
-  background: #eef4f7;
-  color: #284450;
+  background: var(--gray-100);
+  color: var(--ink);
   font-weight: 650;
 }
 
-.markdown-table td { border-top: 1px solid #e1e8eb; }
-.markdown-table tbody tr:nth-child(even) { background: #f8fafb; }
+.markdown-table td { border-top: 1px solid var(--line); }
+.markdown-table tbody tr:nth-child(even) { background: var(--panel); }
 
 .markdown-code {
-  background: #f7f9fa;
+  background: var(--panel);
 }
 
 .markdown-code-bar {
@@ -203,11 +203,11 @@
   min-height: 38px;
   padding: 0 6px 0 13px;
   gap: 8px;
-  border-bottom: 1px solid #e1e8eb;
-  background: #edf3f5;
+  border-bottom: 1px solid var(--line);
+  background: var(--gray-100);
   border-radius: 11px 11px 0 0;
   font-size: 12px;
-  color: #385460;
+  color: var(--sub);
 }
 
 .markdown-copy,
@@ -215,7 +215,7 @@
   border: 0;
   border-radius: 7px;
   background: transparent;
-  color: #075c8d;
+  color: var(--blue);
   font: inherit;
   font-weight: 600;
   padding: 6px 9px;
@@ -260,29 +260,29 @@
   border: 0;
   border-radius: 9px;
   background: transparent;
-  color: #506671;
+  color: var(--sub);
   cursor: pointer;
   transition: background-color 140ms ease, color 140ms ease;
 }
 
 .message-actions .action-btn:is(.copied, .active, .speaking),
 .markdown-copy.copied {
-  color: #075c8d;
-  background: #e4f0f7;
+  color: var(--blue);
+  background: var(--tint);
 }
 
 @media (hover: hover) {
   .message-actions .action-btn:hover,
   .markdown-copy:hover,
   .retry-btn:hover {
-    color: #075c8d;
-    background: #e4f0f7;
+    color: var(--blue);
+    background: var(--tint);
   }
 }
 
-.chat-message :is(button, a, summary, [tabindex]):focus-visible,
+.chat-message :is(button, a, [tabindex]):focus-visible,
 .image-modal-close:focus-visible {
-  outline: 2px solid #0876a8;
+  outline: 2px solid var(--blue);
   outline-offset: 2px;
 }
 
@@ -292,15 +292,15 @@
   flex-wrap: wrap;
   gap: 4px 10px;
   margin-top: 7px;
-  color: #4e626c;
+  color: var(--sub);
   font-size: 14px;
 }
 
 .generation-result:not(.is-generating) {
   width: fit-content;
   padding: 3px 7px 3px 12px;
-  background: #f3f6f7;
-  border: 1px solid #dce6ea;
+  background: var(--panel);
+  border: 1px solid var(--line);
   border-radius: 11px;
 }
 
@@ -308,36 +308,13 @@
   content: '';
   width: 13px;
   height: 13px;
-  border: 2px solid #d4e4ea;
-  border-top-color: #2d708d;
+  border: 2px solid var(--line);
+  border-top-color: var(--blue);
   border-radius: 50%;
   animation: response-spinner 800ms linear infinite;
 }
 
 @keyframes response-spinner { to { transform: rotate(360deg); } }
-
-.thinking-content {
-  max-width: 100%;
-  margin: 0 0 10px;
-  border: 1px solid #dce6ea;
-  border-radius: 10px;
-  background: #f6f9fa;
-  color: #425b67;
-  font-size: 14px;
-}
-
-.thinking-content summary {
-  padding: 7px 11px;
-  width: fit-content;
-  cursor: pointer;
-  font-weight: 600;
-}
-
-.thinking-content-text {
-  max-height: 280px;
-  padding: 6px 12px 12px;
-  overflow-y: auto;
-}
 
 .message-attachments {
   display: flex;
@@ -377,10 +354,10 @@
   min-width: 0;
   max-width: 100%;
   padding: 6px 9px;
-  background: #f7fafb;
-  border: 1px solid #dbe7ed;
+  background: var(--panel);
+  border: 1px solid var(--line);
   border-radius: 9px;
-  color: #345865;
+  color: var(--sub);
 }
 
 .message-file svg { flex: none; }
@@ -400,7 +377,7 @@
   margin: auto;
   border: 0;
   border-radius: 14px;
-  background: #14262d;
+  background: #142846;
 }
 
 .image-modal[open] {
@@ -426,7 +403,7 @@
   border: 0;
   border-radius: 50%;
   color: white;
-  background: #263f4b;
+  background: #142846;
   font-size: 24px;
   cursor: pointer;
 }
@@ -440,7 +417,7 @@
   max-width: calc(100vw - 32px);
   padding: 8px 14px;
   color: #fff;
-  background: #263e49;
+  background: #142846;
   border-radius: 10px;
   font-size: 14px;
   box-shadow: 0 5px 18px rgba(23, 44, 57, 0.15);
@@ -453,12 +430,10 @@
 .toast-message.show { opacity: 1; }
 
 @media (max-width: 640px) {
-  .chat-message { font-size: 15px; }
   .message-user { max-width: 94%; }
   .user-bubble { padding: 9px 12px; }
   .message-actions .action-btn { width: 44px; height: 44px; }
-  .markdown-copy, .retry-btn, .thinking-content summary { min-height: 44px; }
-  .thinking-content summary { display: list-item; align-content: center; }
+  .markdown-copy, .retry-btn { min-height: 44px; }
   .markdown-table :is(th, td) { padding-inline: 9px; }
 }
 

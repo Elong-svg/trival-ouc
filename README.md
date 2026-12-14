@@ -30,11 +30,20 @@ python -m venv .venv
 
 打开 [本地首页](http://127.0.0.1:5000/) 或 [研学导游](http://127.0.0.1:5000/?view=tour)。新环境可参考 .env.example 配置，不要覆盖已有本地配置。详见[部署指南](部署指南.md)。
 
+在初始化过的教学库中，按需运行 `python -m flask --app app add-campus-samples`。原有海大示例班可增加 8 节课、配套讲义和课堂档案，重复执行会跳过。详见[扩充示例班](研学课堂.md#扩充示例班)。
+
+## 界面规范
+
+打开[小探标准色卡](http://127.0.0.1:5000/palette.html) 或用浏览器直接打开 [static/palette.html](static/palette.html)，可以切换明暗预览、查看文字对比度、复制色值或 CSS 变量。问答、导游和四个工作区共享 [tokens.css](static/css/tokens.css)。海大蓝用于主要操作和当前选项。玻璃效果主要用于悬浮输入框、工具栏和导航，系统开启降低透明度或增强对比度时改用实色。
+
+交互图标统一使用[本地 Lucide 图标集](static/images/icons/SOURCES.md)，保留校名、头像、商品和景点图。图标与许可文件随发布包分发，运行时无须访问图标服务。
+
 ## 代码入口
 
 - app/__init__.py 负责应用工厂、静态资源、配置和知识库。app/chat.py 负责请求校验、GLM 和流式事件。app/media.py 负责文档与语音。
 - static/js/main.js 负责输入区和页面组装。chat.js 管理对话，attachments.js 管理附件，prompt.js 管理分学段提示，storage.js 管理浏览器数据库。
-- 普通聊天和导游共用 chat-api.js、markdown.js 和 speech.js。router.js 管理视图切换。tour-guide.js 管理行程，tour-data.js 保存景点与路线，tour-map.js 和 map-page.js 共用 amap.js。
+- 普通聊天和导游共用 chat-api.js、markdown.js 和 speech.js。服务端把模型的结构化思考和带标记的思考段与正文分开，仅发送思考状态。检测到连续的相同长句或多次重复的短句循环时会结束上游读取。此规则不判断语义相似度。
+- router.js 管理视图切换。tour-guide.js 管理行程，tour-data.js 保存景点与路线，tour-map.js 和 map-page.js 共用 amap.js。
 - knowledge_base/ 是问答资料的唯一来源，启动时先读 core.md，再读取其他 Markdown 文件。脚本 scripts/extract_docx.py 会用海大资料中的两个 Word 原稿覆盖 introduction.md 和 yushan.md，执行前检查手工修改。
 - scripts/legacy/ 归档早期调试页和会直接请求本地服务的旧脚本，仅供参考。早期设计稿不代表当前实现。请使用 tests/ 做回归验证。
 
@@ -55,9 +64,10 @@ python -m tests.navigation_smoke --webkit
 python -m tests.portal_smoke
 python -m tests.portal_navigation
 python -m tests.chat_history
+python -m tests.campus_samples
 ```
 
-使用已安装项目依赖的 Python 和 Node 24。最后三项需本地 Docker 数据库，在自动创建和清理的独立 schema 中运行。浏览器回归使用本地临时服务和独立浏览器上下文。外部请求使用测试响应，覆盖数据库升级、账号隔离、附件、流中断、课程授权、任务与报告、订单履约和慢网下的草稿保护。
+使用已安装项目依赖的 Python 和 Node 24。最后四项需本地 Docker 数据库，在自动创建和清理的独立 schema 中运行。浏览器回归使用本地临时服务和独立浏览器上下文。外部请求使用测试响应，覆盖数据库升级、账号隔离、附件、流中断、课程授权、任务与报告、订单履约、示例数据重复导入和慢网下的草稿保护。
 
 ## 迁移前的优先事项
 

@@ -1,6 +1,6 @@
 import { chatEvents } from './chat-api.js';
 import { renderMarkdown } from './markdown.js';
-import { stopSpeech, toggleSpeech } from './speech.js';
+import { stopSpeech, toggleSpeech, tourSpeakLabel } from './speech.js';
 import CONFIG from './config.js';
 import { SPOTS } from './tour-data.js';
 
@@ -61,8 +61,19 @@ export class TourChat {
     reply.replaceChildren(body);
     body.textContent = '小探正在准备回复…';
     body.setAttribute('aria-busy', 'true');
+    const stop = document.createElement('button');
+    stop.type = 'button';
+    stop.className = 'retry-btn';
+    stop.textContent = '停止生成';
+    let stopped = false;
+    stop.onclick = () => {
+      stopped = true;
+      controller.abort();
+    };
+    reply.append(stop);
     let content = '';
     let truncated = false;
+    let repeated = false;
     try {
       const payload = { messages: [...this.messages, question], age_group: this.gradeGroup, enable_thinking: false };
       for await (const event of chatEvents(payload, controller.signal)) {
@@ -70,8 +81,9 @@ export class TourChat {
         const previous = content;
         if (event.content) content += event.content;
         if (event.done) {
-          content = event.full_content || content;
+          content = event.full_content ?? content;
           truncated = event.truncated === true;
+          repeated = event.repeated === true;
         }
         if (content !== previous) body.innerHTML = renderMarkdown(content);
         container.scrollTop = container.scrollHeight;
@@ -79,11 +91,12 @@ export class TourChat {
       controller.signal.throwIfAborted();
       if (!content.trim()) throw new Error('未收到有效回复，请重试');
       this.messages.push(question, { role: 'assistant', content });
-      if (truncated) this._showStatus(reply, '回复达到长度上限，可以继续提问。');
+      if (repeated) this._showStatus(reply, '已停止重复生成，可以继续提问。');
+      else if (truncated) this._showStatus(reply, '回复达到长度上限，可以继续提问。');
       const button = document.createElement('button');
       button.type = 'button';
       button.className = 'tour-tts-btn';
-      button.textContent = '🔊 朗读';
+      button.innerHTML = tourSpeakLabel;
       button.setAttribute('aria-pressed', 'false');
       button.onclick = () => toggleSpeech(body.innerText.replace(/^复制代码$|^已复制$|^请手动复制$/gm, ''),
         button, () => { button.textContent = '朗读失败，点击重试'; }, { plainText: true });
@@ -91,11 +104,11 @@ export class TourChat {
       onSuccess?.();
       return true;
     } catch (error) {
-      if (controller.signal.aborted) {
+      if (controller.signal.aborted && !stopped) {
         reply.remove();
       } else {
         if (!content) body.textContent = '';
-        const reason = error.message?.replace(/，请重试[。！]?$/, '') || '暂时无法完成回复';
+        const reason = stopped ? '已停止生成' : error.message?.replace(/，请重试[。！]?$/, '') || '暂时无法完成回复';
         const status = this._showStatus(reply, reason);
         const retry = document.createElement('button');
         retry.type = 'button';
@@ -107,6 +120,7 @@ export class TourChat {
         status.append(retry);
       }
     } finally {
+      stop.remove();
       body.removeAttribute('aria-busy');
       if (this.controller === controller) {
         this.controller = null;

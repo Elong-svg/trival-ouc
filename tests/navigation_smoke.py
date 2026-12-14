@@ -11,7 +11,8 @@ from werkzeug.serving import make_server
 from app import create_app
 
 
-SIZES = [(320, 568, True), (390, 844, True), (820, 900, True), (1440, 900, False)]
+SIZES = [(320, 568, True), (390, 844, True), (820, 900, True), (844, 390, True),
+         (960, 390, False), (1440, 900, False)]
 
 
 def mock_chat(route):
@@ -23,9 +24,36 @@ def mock_chat(route):
     )
 
 
+def check_toolbar(page):
+    # Invalid SVG MIME types leave buttons with the right dimensions but no painted icon.
+    page.wait_for_function("""() => [...document.querySelectorAll('#main-content svg use')]
+        .filter(use => use.ownerSVGElement.clientWidth).every(use => use.getBBox().width > 0)""")
+    geometry = page.evaluate("""() => {
+        const toolbar = document.querySelector('.input-toolbar').getBoundingClientRect()
+        return ['age-trigger', 'thinking-toggle-btn', 'more-btn', 'voice-btn', 'send-btn'].map(id => {
+            const button = document.getElementById(id)
+            const {left, right, y, width, height} = button.getBoundingClientRect()
+            const skin = getComputedStyle(button, '::before')
+            return {id, left, right, height, width, center: y + height / 2,
+                    visibleHeight: parseFloat(skin.height), radius: getComputedStyle(button).borderRadius,
+                    inside: left >= toolbar.left && right <= toolbar.right + 1}
+        }).filter(b => b.width)
+    }""")
+    for i, button in enumerate(geometry):
+        assert button['inside'] and button['width'] >= 44 and button['height'] >= 44, geometry
+        assert abs(button['center'] - geometry[0]['center']) <= 1, geometry
+        if i:
+            assert button['left'] >= geometry[i - 1]['right'], geometry
+        if button['id'] in ('age-trigger', 'thinking-toggle-btn'):
+            assert 28 <= button['visibleHeight'] <= 32, button
+    send = geometry[-1]
+    assert send['radius'] == '50%' and send['height'] == send['width'], send
+
+
 def check_composer(page, width):
     field = page.locator('#user-input')
     field.fill('第一行')
+    check_toolbar(page)
     field.press('Shift+Enter')
     field.press_sequentially('second')
     expect(field).to_have_value('第一行\nsecond')
@@ -62,23 +90,32 @@ def exercise(browser, base, width, height, compact):
     page.route('https://**/*', lambda route: route.abort())
     page.route('**/api/chat', mock_chat)
     if width == 390:
-        hero_request = []
-        page.route('**/images/campus/lake.webp', lambda route: hero_request.append(route), times=1)
+        logo_request = []
+        page.route('**/images/logo.png', lambda route: logo_request.append(route), times=1)
         page.goto(base, wait_until='domcontentloaded')
         page.locator('#hamburger-btn').tap()
         expect(page.locator('#sidebar-close')).to_be_visible()
         page.locator('#sidebar-close').tap()
-        assert len(hero_request) == 1
-        hero_request[0].continue_()
+        assert len(logo_request) == 1
+        logo_request[0].continue_()
     else:
         page.goto(base)
     if not compact:
         expect(page.locator('#history-empty')).to_be_visible()
+        footer = page.locator('.assistant-sidebar .sidebar-footer')
+        footer.scroll_into_view_if_needed()
+        expect(footer).to_be_in_viewport(ratio=.99)
+        assert page.locator('.assistant-sidebar').evaluate(
+            "el => el.scrollHeight <= el.clientHeight || getComputedStyle(el).overflowY === 'auto'")
     expect(page.locator('#welcome-page')).to_be_visible()
     assert page.evaluate('document.documentElement.scrollWidth') == width
+    cards = page.locator('.welcome-links').bounding_box()
+    composer = page.locator('.input-wrapper').bounding_box()
+    assert abs(cards['x'] - composer['x']) < 2 and abs(cards['width'] - composer['width']) < 2
     last_prompt = page.locator('.quick-prompt-card').last.bounding_box()
     assert last_prompt['y'] + last_prompt['height'] <= page.locator('#input-area').bounding_box()['y']
 
+    check_toolbar(page)
     age = page.locator('#age-trigger')
     age.click()
     expect(age).to_have_attribute('aria-expanded', 'true')
@@ -98,6 +135,23 @@ def exercise(browser, base, width, height, compact):
     page.keyboard.press('Escape')
     expect(age).to_have_attribute('aria-expanded', 'false')
 
+    # Reopening the selector must not commit an edit that was later dismissed.
+    page.locator('#more-btn').click()
+    expect(page.locator('#more-menu')).to_be_visible()
+    age.click()
+    expect(page.locator('#more-menu')).to_be_hidden()
+    page.locator('[data-value="high_school"]').click()
+    expect(page.locator('[data-subject="历史"]')).to_be_focused()
+    page.locator('[data-subject="物理"]').click()
+    page.locator('[data-subject="政治"]').click()
+    page.keyboard.press('Escape')
+    expect(age).to_have_accessible_name('高中阶段，历史、化学、物理')
+    age.click()
+    page.locator('[data-value="high_school"]').click()
+    expect(page.locator('[data-subject="物理"]')).to_have_attribute('aria-pressed', 'true')
+    expect(page.locator('[data-subject="政治"]')).to_be_disabled()
+    page.keyboard.press('Escape')
+
     check_composer(page, width)
     drawer = page.locator('#sidebar')
     opener = page.locator('#hamburger-btn')
@@ -116,6 +170,7 @@ def exercise(browser, base, width, height, compact):
     else:
         page.locator('#new-chat-btn').click()
 
+    assert page.locator('#sidebar .user-avatar').evaluate('el => getComputedStyle(el).borderRadius') == '50%'
     previous = page.locator('.history-item-content').first
     expect(previous).to_be_visible()
     previous.focus()
@@ -159,7 +214,8 @@ def exercise(browser, base, width, height, compact):
             opener.tap()
         page.locator(f'#sidebar a[href="{path}"]').click()
         expect(page.get_by_role('heading', name=heading, exact=True)).to_be_visible()
-        assert page.evaluate('document.documentElement.scrollWidth') == width
+        # Desktop WebKit reserves part of the viewport for a vertical scrollbar.
+        assert page.evaluate('document.documentElement.scrollWidth === document.documentElement.clientWidth')
         expect(page.get_by_text(re.compile(r'AI[ ]*(浏览器|创作)'))).to_have_count(0)
         page.locator('.secondary-back').click()
         expect(page.locator('#welcome-page')).to_be_visible()

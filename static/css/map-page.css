@@ -1,19 +1,10 @@
-:root {
-  --map-ink: #102e46;
-  --map-muted: #536a7e;
-  --map-accent: #0a527d;
-  --map-line: #d8e4ed;
-  --map-surface: #fff;
-  color-scheme: light;
-}
-
 body.campus-map {
   display: block;
   min-height: 100dvh;
   height: auto;
   overflow: auto;
-  background: #f5f8fb;
-  color: var(--map-ink);
+  background: var(--back);
+  color: var(--ink);
   font: 16px/1.5 var(--font-sans, system-ui, sans-serif);
 }
 
@@ -23,8 +14,8 @@ body.campus-map {
 }
 
 .map-header {
-  background: #f5f8fbee;
-  border-bottom: 1px solid #dbe6ef;
+  background: var(--panel);
+  border-bottom: 1px solid var(--line);
 }
 
 .map-header-inner,
@@ -46,15 +37,22 @@ body.campus-map {
   min-height: 44px;
   gap: 6px;
   text-decoration: none;
-  color: var(--map-accent);
+  color: var(--blue);
   font-size: 14px;
   font-weight: 650;
+}
+
+.map-header .secondary-back svg {
+  box-sizing: content-box;
+  padding: 8px;
+  border-radius: 50%;
+  background: var(--tint);
 }
 
 .map-header a:hover, .scenic-actions a:hover, .map-footer a:hover { text-decoration: underline; }
 
 .campus-map :focus-visible {
-  outline: 3px solid #287cb4;
+  outline: 3px solid var(--blue);
   outline-offset: 3px;
 }
 
@@ -127,8 +125,8 @@ body.campus-map {
   gap: 7px;
   padding: 8px 15px;
   border: 1px solid transparent;
-  border-radius: 12px;
-  background: var(--map-accent);
+  border-radius: var(--radius-full);
+  background: var(--action);
   color: #fff;
   text-decoration: none;
   font-size: 14px;
@@ -142,8 +140,12 @@ body.campus-map {
   cursor: default;
 }
 
-.map-button-light { color: var(--map-ink); background: white; }
-.map-button-glass { border-color: #f2f7ff66; background: #16344ebd; }
+.map-button-light { background: var(--gradient-blue); }
+.map-button-glass {
+  border-color: #f2f7ff66;
+  background: #173750b5;
+  backdrop-filter: var(--glass-blur);
+}
 
 .map-section {
   margin-top: clamp(34px, 6vw, 70px);
@@ -171,14 +173,14 @@ body.campus-map {
   width: min(100%, 235px);
   min-height: 44px;
   padding: 0 10px;
-  border: 1px solid var(--map-line);
-  border-radius: 12px;
-  background: var(--map-surface);
-  color: var(--map-muted);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-full);
+  background: var(--panel);
+  color: var(--sub);
 }
 
 .scenic-search:focus-within {
-  outline: 2px solid #287cb4;
+  outline: 2px solid var(--blue);
   outline-offset: 2px;
 }
 
@@ -190,13 +192,14 @@ body.campus-map {
   width: 100%;
   min-height: 42px;
   border: 0;
-  border-radius: 9px;
+  border-radius: var(--radius-full);
   background: transparent;
-  color: var(--map-ink);
+  color: var(--ink);
   font-size: 16px;
 }
 
 .scenic-search input:focus-visible { outline: none; }
+.campus-map input::placeholder { color: var(--sub); }
 
 .scenic-grid {
   display: grid;
@@ -209,20 +212,20 @@ body.campus-map {
   flex-direction: column;
   overflow: hidden;
   border-radius: 20px;
-  border: 1px solid var(--map-line);
-  background: var(--map-surface);
+  border: 1px solid var(--line);
+  background: var(--panel);
   scroll-margin-top: 24px;
 }
 
 .scenic-card[hidden] { display: none; }
-.scenic-card.is-targeted { outline: 2px solid #287cb4; outline-offset: 3px; }
+.scenic-card.is-targeted { outline: 2px solid var(--blue); outline-offset: 3px; }
 
 .scenic-image {
   display: block;
   width: 100%;
   aspect-ratio: 16 / 10;
   object-fit: cover;
-  background: #dce8ef;
+  background: var(--tint);
 }
 
 .scenic-info {
@@ -234,13 +237,13 @@ body.campus-map {
 }
 
 .scenic-subtitle {
-  color: var(--map-accent);
+  color: var(--blue);
   font-size: 13px;
   font-weight: 650;
 }
 
 .scenic-info h3 { font-size: 21px; line-height: 1.25; }
-.scenic-desc { color: var(--map-muted); font-size: 14px; line-height: 1.6; }
+.scenic-desc { color: var(--sub); font-size: 14px; line-height: 1.6; }
 
 .scenic-actions {
   display: flex;
@@ -257,32 +260,35 @@ body.campus-map {
 .map-footer a {
   display: inline-flex;
   align-items: center;
+  gap: 4px;
   min-height: 44px;
   font-size: 14px;
-  color: var(--map-accent);
+  color: var(--blue);
   text-decoration: none;
   font-weight: 650;
 }
 
 .scenic-empty,
-.map-feedback { color: var(--map-muted); font-size: 14px; }
+.map-feedback { color: var(--sub); font-size: 14px; }
 
 .map-panel {
   padding: 12px;
-  border: 1px solid var(--map-line);
+  border: 1px solid var(--line);
   border-radius: 20px;
-  background: var(--map-surface);
+  background: var(--panel);
 }
 
 .map-search-bar {
   display: flex;
+  align-items: center;
   gap: 8px;
   margin-bottom: 9px;
 }
 
 .map-search-bar input {
+  min-height: 44px;
   padding-inline: 12px;
-  border: 1px solid var(--map-line);
+  border: 1px solid var(--line);
 }
 
 .map-feedback { padding: 4px 0 9px; }
@@ -292,11 +298,11 @@ body.campus-map {
   height: clamp(300px, 39vw, 470px);
   overflow: hidden;
   border-radius: 11px;
-  background: #edf3f6;
+  background: var(--tint);
 }
 
 #amap-container:has(.map-fallback) { height: auto; }
-.map-loading { padding: 16px; color: var(--map-muted); }
+.map-loading { padding: 16px; color: var(--sub); }
 
 .map-tiles-loading {
   position: absolute;
@@ -306,8 +312,8 @@ body.campus-map {
   max-width: calc(100% - 120px);
   padding: 5px 8px;
   border-radius: 6px;
-  background: #fff;
-  color: var(--map-muted);
+  background: var(--panel);
+  color: var(--sub);
   font-size: 13px;
   pointer-events: none;
 }
@@ -319,17 +325,22 @@ body.campus-map {
   justify-items: start;
   gap: 3px;
   padding: 17px;
-  color: var(--map-muted);
+  color: var(--sub);
 }
 
-.map-fallback strong { color: var(--map-ink); font-size: 16px; }
+.map-fallback strong { color: var(--ink); font-size: 16px; }
 .map-fallback p { font-size: 14px; }
+.map-fallback-actions {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+}
 .map-fallback button {
   min-height: 44px;
   padding-inline: 12px;
-  border-radius: 12px;
-  margin-right: 8px;
-  background: var(--map-accent);
+  border-radius: var(--radius-full);
+  background: var(--action);
   color: #fff;
   font-size: 14px;
   font-weight: 650;
@@ -344,12 +355,7 @@ body.campus-map {
 }
 
 @media (max-width: 520px) {
-  .map-section-head { flex-wrap: wrap; }
   .map-section-head h2 { white-space: nowrap; }
   .scenic-search { flex: 1; }
   .scenic-grid { grid-template-columns: 1fr; }
-}
-
-@media (max-width: 350px) {
-  .scenic-search { flex-basis: 100%; }
 }

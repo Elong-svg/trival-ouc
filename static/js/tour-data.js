@@ -1,28 +1,28 @@
 export const CATEGORY_CONFIG = {
   history: {
     label: '历史建筑',
-    icon: '🏛️',
+    icon: 'landmark',
     color: '#DC2626',
     bgColor: '#FEF2F2',
     markerClass: 'marker-history'
   },
   education: {
     label: '科普教育',
-    icon: '🔬',
+    icon: 'microscope',
     color: '#2563EB',
     bgColor: '#EFF6FF',
     markerClass: 'marker-education'
   },
   nature: {
     label: '自然景观',
-    icon: '🌿',
+    icon: 'leaf',
     color: '#16A34A',
     bgColor: '#F0FDF4',
     markerClass: 'marker-nature'
   },
   facility: {
     label: '校园设施',
-    icon: '🎓',
+    icon: 'graduation-cap',
     color: '#6B7280',
     bgColor: '#F9FAFB',
     markerClass: 'marker-facility'
@@ -260,7 +260,7 @@ export const ROUTES = [
   {
     id: 'history',
     name: '百年校史之旅',
-    icon: '🏛️',
+    icon: 'landmark',
     description: '穿越百年海大，探访德式建筑群与红色记忆',
     estimatedTime: 90,
     spotIds: ['gate', 'bismarck', 'liulou', 'shengli', 'yiduo', 'baguan'],
@@ -270,7 +270,7 @@ export const ROUTES = [
   {
     id: 'science',
     name: '海洋科学探索',
-    icon: '🔬',
+    icon: 'microscope',
     description: '探索海洋奥秘，体验科研魅力',
     estimatedTime: 60,
     spotIds: ['gate', 'museum', 'library', 'yinghai'],
@@ -280,7 +280,7 @@ export const ROUTES = [
   {
     id: 'nature',
     name: '山海诗意行',
-    icon: '🌿',
+    icon: 'leaf',
     description: '漫步八关山，徜徉樱海路',
     estimatedTime: 70,
     spotIds: ['gate', 'yinghai', 'baguan', 'bismarck'],
@@ -290,7 +290,7 @@ export const ROUTES = [
   {
     id: 'classic',
     name: '经典全景游',
-    icon: '🌟',
+    icon: 'star',
     description: '全方位体验海大风采',
     estimatedTime: 120,
     spotIds: ['gate', 'bismarck', 'liulou', 'museum', 'yiduo', 'baguan'],

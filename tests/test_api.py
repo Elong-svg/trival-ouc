@@ -55,20 +55,46 @@ class ApiTests(unittest.TestCase):
         messages = [{"role": "system", "content": "助手"},
                     {"role": "user", "content": [{"type": "image_url", "image_url": {"url": "data:image/png;base64,YQ=="}}],
                      "files": ["local"]}]
-        response = self.client.post("/api/chat", json={"messages": messages})
+        response = self.client.post("/api/chat", json={"messages": messages, "enable_thinking": True})
         self.assertEqual(response.mimetype, "text/event-stream")
-        self.assertEqual(frames(response), [{"thinking_start": True}, {"reasoning": "分析"},
+        self.assertEqual(frames(response), [{"thinking_start": True},
                                            {"thinking_end": True}, {"content": "导游"},
-                                           {"done": True, "full_content": "导游", "full_reasoning": "分析"}])
+                                           {"done": True, "full_content": "导游"}])
         sent = self.post.call_args.kwargs["json"]["messages"]
         self.assertEqual(sent[0]["content"].count("## 相关知识库参考"), 1)
         self.assertNotIn("files", sent[-1])
+        self.assertEqual(self.post.call_args.kwargs["json"]["thinking"], {"type": "enabled"})
         self.upstream.close.assert_called_once()
 
     def test_disable_thinking_retains_simultaneous_answer(self):
         self.upstream.iter_lines.return_value = [delta(reasoning_content="分析", content="正文"), b"data: [DONE]"]
-        events = frames(self.client.post("/api/chat", json={**QUESTION, "enable_thinking": False}))
-        self.assertEqual(events, [{"content": "正文"}, {"done": True, "full_content": "正文", "full_reasoning": ""}])
+        events = frames(self.client.post("/api/chat", json=QUESTION))
+        self.assertEqual(events, [{"content": "正文"}, {"done": True, "full_content": "正文"}])
+        self.assertEqual(self.post.call_args.kwargs["json"]["thinking"], {"type": "disabled"})
+
+    def test_nonstreaming_provider_response_uses_same_thought_filter(self):
+        self.upstream.headers = {"Content-Type": "application/json; charset=utf-8"}
+        self.upstream.json.return_value = {"choices": [{
+            "message": {"reasoning_content": "私密字段", "content": "<thinking>私密标签</thinking>正文"},
+            "finish_reason": "length",
+        }]}
+        response = self.client.post("/api/chat", json={**QUESTION, "enable_thinking": True})
+        self.assertEqual(frames(response), [{"thinking_start": True}, {"thinking_end": True},
+                                           {"content": "正文"}, {"done": True, "full_content": "正文", "truncated": True}])
+        self.upstream.iter_lines.assert_not_called()
+        self.upstream.close.assert_called_once()
+
+    def test_history_sent_to_provider_excludes_old_thoughts(self):
+        self.upstream.iter_lines.return_value = [delta(content="正文"), b"data: [DONE]"]
+        messages = [
+            {"role": "user", "content": "上次提问"},
+            {"role": "assistant", "reasoning_content": "私密字段", "content": "<think>私密标签</think>上次正文。`<think>`"},
+            {"role": "assistant", "content": "<analysis>仅私密分析</analysis>"},
+            {"role": "user", "content": "再问"},
+        ]
+        self.assertEqual(self.client.post("/api/chat", json={"messages": messages}).status_code, 200)
+        sent = self.post.call_args.kwargs["json"]["messages"]
+        self.assertEqual(sent[1:], [messages[0], {"role": "assistant", "content": "上次正文。`<think>`"}, messages[-1]])
 
     def test_incomplete_response(self):
         self.upstream.iter_lines.return_value = [delta(content="部分")]
