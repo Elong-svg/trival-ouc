@@ -42,7 +42,7 @@ python -m venv .venv
 
 - app/__init__.py 负责应用工厂、静态资源、配置和知识库。app/chat.py 负责请求校验、GLM 和流式事件。app/media.py 负责文档与语音。
 - static/js/main.js 负责输入区和页面组装。chat.js 管理对话，attachments.js 管理附件，prompt.js 管理分学段提示，storage.js 管理浏览器数据库。
-- 普通聊天和导游共用 chat-api.js、markdown.js 和 speech.js。服务端把模型的结构化思考和带标记的思考段与正文分开，仅发送思考状态。检测到连续的相同长句或多次重复的短句循环时会结束上游读取。此规则不判断语义相似度。
+- 普通聊天和导游共用 chat-api.js、markdown.js 和 speech.js。服务端把模型的结构化思考和带标记的思考段与正文分开，仅发送思考状态。默认模型若未给出独立的推理字段或明确的思考起点，服务端会暂存这次回复，发现异常结束标签或明显的草稿开头时提示重试。检测到连续的相同长句或多次重复的短句循环时会结束上游读取。规则不判断语义相似度，也无法识别所有无标记草稿。
 - router.js 管理视图切换。tour-guide.js 管理行程，tour-data.js 保存景点与路线，tour-map.js 和 map-page.js 共用 amap.js。
 - knowledge_base/ 是问答资料的唯一来源，启动时先读 core.md，再读取其他 Markdown 文件。脚本 scripts/extract_docx.py 会用海大资料中的两个 Word 原稿覆盖 introduction.md 和 yushan.md，执行前检查手工修改。
 - scripts/legacy/ 归档早期调试页和会直接请求本地服务的旧脚本，仅供参考。早期设计稿不代表当前实现。请使用 tests/ 做回归验证。

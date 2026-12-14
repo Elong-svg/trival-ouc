@@ -57,6 +57,12 @@ test('old history restores only the answer and preserves literal code examples',
   assert.equal(messagePayload([restored, { role: 'user', content: '追问' }])[0].role, 'user');
 });
 
+test('old unmatched closing tags do not publish a draft or change student text', () => {
+  const content = '隐藏段</think>正式答复，代码为 `</think>`。';
+  assert.equal(restoreReply({role:'assistant',content}).content, '正式答复，代码为 `</think>`。');
+  assert.equal(restoreReply({role:'user',content}).content, content);
+});
+
 test('history markup keeps valid code fences and ignores delimiters in hidden reasoning', () => {
   const saved = { role: 'assistant', reasoning_content: '私密字段', analysis: '另一私密字段',
     content: '例子 \\` 普通标记<analysis>\n```\n隐私\n</analysis>公开。\n\n' +

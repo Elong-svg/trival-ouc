@@ -106,7 +106,9 @@ export function restoreReply(message) {
       if (!name) {
         clean += match[0];
       } else if (closing) {
-        if (thoughts.at(-1) === name.toLowerCase()) thoughts.pop();
+        // Some old replies lost the opening delimiter but retained the closing one.
+        if (!thoughts.length) clean = '';
+        else if (thoughts.at(-1) === name.toLowerCase()) thoughts.pop();
       } else {
         thoughts.push(name.toLowerCase());
       }

@@ -15,6 +15,11 @@ PROSE_BREAK = re.compile(r"[。！？]+[”’」』]?|[.!?]+(?=\s)|\r?\n[ \t]*\
 PARAGRAPH_BREAK = re.compile(r"\r?\n[ \t]*\r?\n")
 MARKDOWN_BLOCK = re.compile(r"(?m)^\s*(?:[#>|]|[-+*]\s|\d+[.、)]\s)")
 PHRASE_LOOP = re.compile(r"([^\r\n。！？.!?]{3,80}?(?:\r?\n)?)\1{3}")
+DRAFT_OPENING = re.compile(
+    r"^[\s#*]*(?:(?:嗯|好的?|Okay|Alright)[，。,.!\s]*)?"
+    r"(?:用户(?:想让|希望|要求|让我|问的是|的(?:问题|需求)是)|我需要先(?:分析|理解|确认)用户|"
+    r"(?:思考过程|内部分析|思维链|analysis|reasoning|thoughts?)\s*[:：]|"
+    r"(?:we|i) need to (?:answer|respond|provide)|the user (?:wants|asks|is asking))", re.I)
 ANSWER_GUIDANCE = (
     "先直接回答用户的核心问题，再补充必要的解释或步骤。每个要点只讲一次，"
     "说完就结束。用户明确要求详解时可以展开。正文只给可以直接展示给用户的答案，"
@@ -58,8 +63,9 @@ def prepare_messages(raw, knowledge):
         if role != "user" and not isinstance(content, str):
             return None
         if role == "assistant":
-            content = "".join(part for part, _ in AnswerText().feed(content, final=True))
-            if not content.strip():
+            history = AnswerText()
+            content = "".join(part for part, _ in history.feed(content, final=True))
+            if history.unmatched_close or not content.strip():
                 continue
         messages.append({"role": role, "content": content})
     if raw[-1]["role"] != "user":
@@ -84,6 +90,7 @@ class AnswerText:
         self.pending = ""
         self.thoughts = []
         self.saw_thought = False
+        self.unmatched_close = False
         self.fence = ""
         self.indent = ""
         self.backslashes = 0
@@ -128,6 +135,8 @@ class AnswerText:
                 if token[1]:
                     if self.thoughts and self.thoughts[-1] == token[2].lower():
                         self.thoughts.pop()
+                    elif not self.thoughts:
+                        self.unmatched_close = True
                 else:
                     self.thoughts.append(token[2].lower())
                     self.saw_thought = True
@@ -297,6 +306,7 @@ def _provider_events(upstream):
 def stream_events(upstream, thinking):
     filtered = AnswerText()
     reply = Reply()
+    check_boundary = None
     raw = ""
     in_thought = False
     finished = False
@@ -312,6 +322,10 @@ def stream_events(upstream, thinking):
             choices = event.get("choices")
             if not choices:
                 continue
+            if check_boundary is None:
+                # Gate only identified native streams. Plain compatible deltas may
+                # never send reasoning or a terminal frame before disconnection.
+                check_boundary = str(event.get("model", "")).lower().startswith("glm-4.1v-thinking")
             choice = choices[0]
             delta = choice.get("delta") or {}
             message = choice.get("message") or {}
@@ -328,11 +342,15 @@ def stream_events(upstream, thinking):
             thought = filtered.saw_thought or any(delta.get(name) or message.get(name) for name in (
                 "reasoning_content", "reasoning", "thinking", "analysis"
             ))
+            # The native thinking model usually sends a separate reasoning channel,
+            # even in normal mode. Hold a channel-less reply until it can be checked.
+            if thought and not reply.content:
+                check_boundary = False
             if thinking and thought and not in_thought and not reply.content.strip():
                 in_thought = True
                 yield _frame(thinking_start=True)
             content = "".join(reply.append(part, code) for part, code in parts)
-            if content:
+            if content and not check_boundary:
                 if in_thought and content.strip():
                     in_thought = False
                     yield _frame(thinking_end=True)
@@ -358,6 +376,10 @@ def stream_events(upstream, thinking):
         tail += reply.append("", final=True)
         if not reply.content.strip():
             raise ValueError("empty response")
+        if check_boundary:
+            if filtered.unmatched_close or DRAFT_OPENING.match(reply.content):
+                raise ValueError("ambiguous reasoning boundary")
+            tail = reply.content
         conclusion = {"truncated": True} if truncated else {}
         if reply.repeated:
             conclusion["repeated"] = True
