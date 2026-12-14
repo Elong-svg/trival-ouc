@@ -14,14 +14,16 @@ MARKUP = re.compile(r"<(/?)(think|thinking|reasoning|analysis)\s*>|`+|~{3,}", re
 PROSE_BREAK = re.compile(r"[。！？]+[”’」』]?|[.!?]+(?=\s)|\r?\n[ \t]*\r?\n")
 PARAGRAPH_BREAK = re.compile(r"\r?\n[ \t]*\r?\n")
 MARKDOWN_BLOCK = re.compile(r"(?m)^\s*(?:[#>|]|[-+*]\s|\d+[.、)]\s)")
-PHRASE_LOOP = re.compile(r"([^\r\n。！？.!?]{3,80}?(?:\r?\n)?)\1{3}")
+PHRASE_LOOP = re.compile(r"([^\r\n。！？.!?]{2,80}?(?:\r?\n)?)\1{3}")
+HAN_PAIR = re.compile(r"[\u3400-\u9fff]{2}")
 DRAFT_OPENING = re.compile(
     r"^[\s#*]*(?:(?:嗯|好的?|Okay|Alright)[，。,.!\s]*)?"
     r"(?:用户(?:想让|希望|要求|让我|问的是|的(?:问题|需求)是)|我需要先(?:分析|理解|确认)用户|"
     r"(?:思考过程|内部分析|思维链|analysis|reasoning|thoughts?)\s*[:：]|"
     r"(?:we|i) need to (?:answer|respond|provide)|the user (?:wants|asks|is asking))", re.I)
 ANSWER_GUIDANCE = (
-    "先直接回答用户的核心问题，再补充必要的解释或步骤。每个要点只讲一次，"
+    "优先遵守用户指定的篇幅和格式。只要求表格时直接给表格，不再逐行复述。"
+    "先直接回答用户的核心问题，再补充必要的解释或步骤。检查用词，每个要点只讲一次，"
     "说完就结束。用户明确要求详解时可以展开。正文只给可以直接展示给用户的答案，"
     "不要写内部推理、草稿、自问自答或思考标签。"
 )
@@ -220,11 +222,14 @@ class Reply:
                 end = start if decision is False else len(self.pending)
             # A stuck stream can repeat a phrase indefinitely without a sentence break.
             # Scan only the new span plus enough preceding text for four copies.
-            loop = PHRASE_LOOP.search(self.pending, max(0, self.sent - 4 * 82), end)
-            if (loop and not MARKDOWN_BLOCK.search(self.pending, 0, loop.end())
-                    and len({c for c in loop[1] if c.isalpha()}) >= 3):
+            for loop in PHRASE_LOOP.finditer(self.pending, max(0, self.sent - 4 * 82), end):
+                if MARKDOWN_BLOCK.search(self.pending, 0, loop.end()):
+                    break
+                if not HAN_PAIR.search(loop[1]) and len({c for c in loop[1] if c.isalpha()}) < 3:
+                    continue
                 self.repeated = True
                 end = loop.end()
+                break
             new = self.pending[self.sent:end]
             self.pending = self.pending[start:]
             self.sent = max(0, end - start)
@@ -238,7 +243,7 @@ class Reply:
         for size in (1, 2, 3):
             pattern = self.recent[-size:]
             if len(self.recent) >= 2 * size and self.recent[-2 * size:] == pattern * 2 and all(
-                len({char for char in unit if char.isalnum()}) >= 3 for unit in pattern
+                HAN_PAIR.search(unit) or len({char for char in unit if char.isalnum()}) >= 3 for unit in pattern
             ):
                 patterns.append(pattern)
         trailing_key = self._key(suffix)

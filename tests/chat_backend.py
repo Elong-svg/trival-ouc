@@ -110,7 +110,7 @@ class ChatBackendTests(unittest.TestCase):
         self.assertEqual(result, {"done": True, "full_content": paragraph + '\n\n', "repeated": True})
 
     def test_short_sentence_and_two_or_three_sentence_cycles_stop_at_third_pass(self):
-        for cycle in ('看海鸥。', '看海鸥飞过。记下它的叫声。', '看海鸥飞过。记下它的叫声。画下翅膀形状。'):
+        for cycle in ('是的。', '可以。好的。', '看海鸥。', '看海鸥飞过。记下它的叫声。', '看海鸥飞过。记下它的叫声。画下翅膀形状。'):
             with self.subTest(cycle=cycle):
                 raw = cycle * 3
                 events = self.events([*(answer(piece) for piece in raw), b"data: [DONE]"])
@@ -124,7 +124,7 @@ class ChatBackendTests(unittest.TestCase):
         self.assertEqual(events[-1], {"done": True, "full_content": raw})
 
     def test_runaway_phrases_without_sentence_breaks_stop_across_chunks(self):
-        for phrase in ('下一站是海洋生物博物馆，', '先看形状再看颜色', '请稍等\n'):
+        for phrase in ('扩张', '扩张，', '下一站是海洋生物博物馆，', '先看形状再看颜色', '请稍等\n'):
             raw = '出发前，' + phrase * 20
             for size in (1, 7, len(raw)):
                 with self.subTest(phrase=phrase, size=size):
@@ -133,6 +133,11 @@ class ChatBackendTests(unittest.TestCase):
                     self.assertTrue(result.get('repeated'))
                     self.assertEqual(''.join(e.get('content','') for e in events), result['full_content'])
                     self.assertLessEqual(len(result['full_content']), 4 + 8 * len(phrase))
+
+    def test_natural_reduplication_and_science_examples_are_preserved(self):
+        raw = '看看海星的管足，研究研究它如何移动。慢慢来。慢慢来。\n\nDNA 片段 ATATATATATATATAT。\n\n`扩张扩张扩张扩张扩张`'
+        events = self.events([*(answer(c) for c in raw), b'data: [DONE]'])
+        self.assertEqual(events[-1], {"done": True, "full_content": raw})
 
     def test_formatted_or_deliberate_repetition_is_preserved(self):
         phrase = '注意观察潮汐，'
