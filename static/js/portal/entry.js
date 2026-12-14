@@ -24,9 +24,10 @@ export function campus(){
       <div class="entry-copy"><h2>${roles[r]}${icon('right')}</h2><p>${heading}</p><small>${description}</small></div>`,'entry')).join('')}</div></main>`;
 }
 
-export function login(users){
+export function login(users,testName,manual=false){
   document.title=roles[role]+'登录 · 小探研学';
   const [symbol,heading]=entries[role];
+  const quick=testName&&!manual;
   return `<main class="access">
     <div class="access-top">${brand()}${link('/campus',icon('left')+'研学工作台','soft')}</div>
     <div class="access-card">
@@ -36,7 +37,16 @@ export function login(users){
       <div class="login">
         <div class="login-title"><i class="bubble">${icon(symbol)}</i><div><h1>${roles[role]}登录</h1><p>${heading}</p></div></div>
         ${portals()}
-        ${users.length?`<div class="demo-list"><p>本机演示 · 选择虚构身份</p>${accountList(users)}</div>`:
+        ${quick?`<form data-command="login">
+          <input type="hidden" name="mode" value="test">
+          <div class="test-identity">
+            <i class="bubble" aria-hidden="true">${esc(testName[0])}</i>
+            <div class="grow"><strong>${esc(testName)}</strong><small>内测账号</small></div>
+            ${icon('circle-check')}
+          </div>
+          <p role="alert"></p>
+          <button class="primary" type="submit">确认登录${icon('arrow')}</button>
+        </form>`:users.length?`<div class="demo-list"><p>本机演示 · 选择虚构身份</p>${accountList(users)}</div>`:
         `<form data-command="login">
           <label for="account-id">账号</label>
           <div class="credential">${icon('user')}<input id="account-id" name="id" placeholder="请输入账号" autocomplete="username" autocapitalize="none" spellcheck="false" maxlength="60" required></div>
@@ -46,6 +56,7 @@ export function login(users){
           <p role="alert"></p>
           <button class="primary" type="submit">登录${icon('arrow')}</button>
         </form>`}
+        ${testName?btn(quick?'manual-login':'test-login',quick?'使用其他账号':'返回内测登录','login-mode link'):''}
       </div>
     </div></main>`;
 }

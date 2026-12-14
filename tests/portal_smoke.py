@@ -556,7 +556,7 @@ def exercise(browser,base,width):
 def main():
     Path('temp').mkdir(exist_ok=True)
     logging.getLogger('werkzeug').setLevel(logging.ERROR)
-    app=create_app({'YX_DEMO':True,'AMAP_WEB_KEY':''})
+    app=create_app({'YX_DEMO':True,'YX_TEST_LOGIN':False,'AMAP_WEB_KEY':''})
     with isolated_db(app): check_api(app)
     server=make_server('127.0.0.1',0,app,threaded=True)
     threading.Thread(target=server.serve_forever,daemon=True).start()

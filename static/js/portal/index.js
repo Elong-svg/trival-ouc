@@ -11,7 +11,9 @@ const pending=app.innerHTML;
 const modal=document.querySelector('dialog');
 const notice=document.querySelector('#notice');
 let timer;
+const loginOptions=api('accounts').catch(()=>null);
 let users;
+let testLogins={};
 let lastHTML='';
 let lastNavigation='';
 const drafts=new Map();
@@ -161,7 +163,6 @@ let generation=0;
 let activeToken;
 let writing=false;
 const changes=typeof BroadcastChannel==='function'?new BroadcastChannel('yx.updated'):null;
-const localHost=['localhost','127.0.0.1','[::1]'].includes(location.hostname);
 
 function clearAccount(){
   for(const k of Object.keys(db))delete db[k];
@@ -175,10 +176,10 @@ function clearAccount(){
   updated=0;
 }
 
-function showLogin(){
+function showLogin(manual=false){
   clearAccount();
   modal.close();
-  app.innerHTML=login(users||[]);
+  app.innerHTML=login(users,testLogins[role],manual);
 }
 
 function acceptState(next,position){
@@ -246,20 +247,18 @@ async function visit(position,restored=false){
       if(restored||Date.now()-updated>15000)refresh();
     }else{
       clearAccount();
-      if(!localHost&&!sessionStorage.getItem(key))showLogin();
+      app.innerHTML=pending;
+      if(!users){
+        const options=await loginOptions||await api('accounts');
+        if(ticket!==generation)return;
+        users=options.accounts;
+        testLogins=options.test_logins||{};
+      }
+      if(sessionStorage.getItem(key))await refresh(false,position);
       else {
-        app.innerHTML=pending;
-        if(localHost&&!users){
-          const accounts=await api('accounts');
-          if(ticket!==generation)return;
-          users=accounts.accounts;
-        }
-        if(sessionStorage.getItem(key))await refresh(false,position);
-        else {
-          const sample=users?.find(u=>u.role===role);
-          if(sample&&!sessionStorage.getItem('yx.signed-out.'+role))await signIn({id:sample.id});
-          else showLogin();
-        }
+        const sample=users.find(u=>u.role===role);
+        if(sample&&!testLogins[role]&&!sessionStorage.getItem('yx.signed-out.'+role))await signIn({id:sample.id});
+        else showLogin();
       }
     }
     if(ticket===generation)scrollTo(0,position?.top||0);
@@ -388,6 +387,10 @@ document.addEventListener('click',e=>{
   const cmd=button.dataset.act;
   const [action]=cmd.split(':');
   if(action==='retry')return visit(null);
+  if(action==='manual-login'||action==='test-login'){
+    if(!writing)showLogin(action==='manual-login');
+    return;
+  }
   if(action==='reveal'){
     const input=app.querySelector('[name=password]');
     const reveal=input.type==='password';

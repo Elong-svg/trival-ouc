@@ -53,6 +53,15 @@
 .credential button {position:absolute;right:3px;width:44px;height:44px;display:grid;place-items:center;border-radius:11px;color:var(--sub)}
 .credential button:hover {background:var(--tint);color:var(--blue)}
 .login .primary {width:100%;min-height:51px;font-size:16px;gap:12px;border-radius:15px;margin-top:8px}
+.test-identity {
+  display:flex;align-items:center;gap:13px;padding:16px;margin-bottom:12px;color:var(--blue);
+  border-radius:18px;background:var(--tint);border:1px solid var(--blue-100)
+}
+.test-identity .bubble {width:44px;height:44px;border-radius:50%;background:var(--panel);font-size:18px}
+.test-identity strong {color:var(--ink);font-size:17px}
+.test-identity small {margin:0}
+.test-identity>svg {width:22px;height:22px}
+.login-mode.link {display:flex;width:100%;min-height:44px;margin-top:7px}
 .login [role=alert]:not(:empty) {color:var(--danger);padding:0 0 6px}
 .login button[aria-busy] svg {display:none}
 .login button[aria-busy]::after {content:"";width:16px;height:16px;border-radius:50%;border:2px solid #ffffff80;border-top-color:white}
@@ -135,4 +144,6 @@
   .access-art {display:none}
   .access-card {display:block;max-width:510px;width:100%;margin:auto}
   .access {max-width:560px;padding-block:8px}
+  .test-identity {padding:8px 12px;margin-bottom:6px}
+  .login-mode.link {margin-top:0}
 }

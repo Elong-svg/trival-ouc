@@ -12,6 +12,86 @@ from app import create_app, campus
 from tests.portal_smoke import isolated_db
 
 
+def check_test_login(app, password):
+    client = app.test_client()
+    login = "/api/campus/login?state=1"
+    payload = {"mode":"test", "role":"teacher"}
+    assert client.get("/api/campus/accounts").json == {"accounts":[]}
+    assert client.post(login, json=payload).status_code == 401
+    app.config["YX_TEST_LOGIN"] = True
+    try:
+        names = {"teacher":"王老师", "operations":"许老师", "classroom":"林小满", "parent":"林小满家长"}
+        assert client.get("/api/campus/accounts").json == {"accounts":[], "test_logins":names}
+        for role, uid in (("teacher","teacher"), ("operations","ops"), ("parent","p1"), ("classroom","s1")):
+            response = client.post(login, json={"mode":"test", "role":role})
+            assert response.status_code == 200
+            me = response.json["state"]["me"]
+            assert (me["role"], me["id"], me["school"]) == (role, uid, 1)
+            assert "password" not in me and "password_hash" not in me
+        headers = {"Authorization":"Bearer " + response.json["token"]}
+        assert client.get("/api/campus/state", headers=headers).status_code == 200
+        for data in ({"mode":"test"}, {**payload,"role":"unknown"}, {**payload,"role":[]},
+                     {**payload,"id":"b-teacher"}, {**payload,"id":"ops"}, {**payload,"password":"wrong"}):
+            assert client.post(login, json=data).status_code in (400,401)
+        assert client.post(login, json={"id":"teacher","role":"teacher"}).status_code == 401
+        manual = client.post(login, json={"id":"teacher","role":"teacher","password":password})
+        assert manual.status_code == 200
+        with campus.database() as db:
+            db.execute("UPDATE schools SET class_name='普通班' WHERE id=1")
+        assert client.get("/api/campus/accounts").json == {"accounts":[]}
+        assert client.post(login, json=payload).status_code == 401
+        with campus.database() as db:
+            db.execute("UPDATE schools SET class_name='七年级一班' WHERE id=1")
+    finally:
+        app.config["YX_TEST_LOGIN"] = False
+    assert client.get("/api/campus/state", headers=headers).status_code == 401
+    assert client.get("/api/campus/state", headers={"Authorization":"Bearer "+manual.json["token"]}).status_code == 200
+    print("Test identities, isolation, regular sign-in and deactivation passed", flush=True)
+
+
+def check_confirmation(browser, base, width, height):
+    mobile = width < 1000
+    page = browser.new_page(viewport=dict(width=width,height=height), is_mobile=mobile, has_touch=mobile,
+                            color_scheme="dark" if width==820 else "light")
+    errors, logins = [], []
+    page.on("pageerror", lambda exc: errors.append(str(exc)))
+    page.on("request", lambda req: logins.append(req.post_data_json)
+            if req.url.startswith(base+"/api/campus/login") else None)
+    def click(target):
+        if mobile:
+            target.tap()
+        else:
+            target.click()
+
+    page.goto(base+"/classroom")
+    for role, name, title in [("classroom","林小满","我的研学"), ("teacher","王老师","教学概览"),
+                              ("parent","林小满家长","家庭概览"), ("operations","许老师","运营概览")]:
+        if role!="classroom":
+            click(page.locator(f'.portals a[href="/{role}"]'))
+        expect(page.locator(".test-identity strong")).to_have_text(name)
+        expect(page.locator("input[name=password]")).to_have_count(0)
+        if role=="classroom":
+            click(page.get_by_role("button",name="使用其他账号"))
+            expect(page.locator("input[name=password]")).to_have_value("")
+            click(page.get_by_role("button",name="返回内测登录"))
+        confirm = page.get_by_role("button",name="确认登录")
+        expect(confirm).to_be_in_viewport(ratio=1)
+        assert page.evaluate("document.documentElement.scrollWidth<=innerWidth")
+        page.screenshot(path=f"temp/confirm-{browser.browser_type.name}-{width}-{role}.png")
+        assert not logins
+        click(confirm)
+        expect(page.locator("main h1")).to_have_text(title)
+        assert logins == [{"mode":"test", "role":role}]
+        logins.clear()
+        click(page.locator(".tools [data-act=account]"))
+        click(page.locator("dialog [data-act=logout]"))
+        expect(confirm).to_be_visible()
+        assert not page.evaluate("key=>sessionStorage.getItem(key)", "yx.session."+role)
+    assert not errors
+    page.close()
+    print(browser.browser_type.name, width, "four confirmations, account switch and logout passed", flush=True)
+
+
 def check(browser, base, width, height, password, dark=False):
     mobile = width < 1000
     page = browser.new_page(viewport=dict(width=width, height=height), has_touch=mobile,
@@ -141,7 +221,7 @@ def check(browser, base, width, height, password, dark=False):
 def main():
     Path("temp").mkdir(exist_ok=True)
     logging.getLogger("werkzeug").setLevel(logging.ERROR)
-    app = create_app({"YX_DEMO": False, "AMAP_WEB_KEY": ""})
+    app = create_app({"YX_DEMO": False, "YX_TEST_LOGIN": False, "AMAP_WEB_KEY": ""})
     password = secrets.token_urlsafe(16)
     with app.app_context(), isolated_db(app), sync_playwright() as p:
         with campus.database() as db:
@@ -149,6 +229,7 @@ def main():
             db.execute("""INSERT INTO courses(school,teacher,title,route,day,start_time,task,stage) VALUES
                 (1,'teacher','近期未来课程','science',current_date+2,'09:00','记录潮池','open'),
                 (1,'teacher','更远未来课程','science',current_date+10,'09:00','观察海岸','open')""")
+        check_test_login(app, password)
         server = make_server("127.0.0.1", 0, app, threaded=True)
         threading.Thread(target=server.serve_forever, daemon=True).start()
         try:
@@ -157,6 +238,9 @@ def main():
                 browser = engine.launch()
                 for width, height in sizes:
                     check(browser, f"http://127.0.0.1:{server.server_port}", width, height, password, width == 820)
+                    app.config["YX_TEST_LOGIN"] = True
+                    check_confirmation(browser, f"http://127.0.0.1:{server.server_port}", width, height)
+                    app.config["YX_TEST_LOGIN"] = False
                 browser.close()
         finally:
             server.shutdown()

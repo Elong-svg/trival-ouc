@@ -64,7 +64,7 @@ def check_dashboard(app):
 
 
 def main():
-    app = create_app({'TESTING': True, 'YX_DEMO': True})
+    app = create_app({'TESTING': True, 'YX_DEMO': True, 'YX_TEST_LOGIN': False})
     with isolated_db(app):
         with campus.database() as db:
             original = db.execute('SELECT * FROM courses WHERE id<=5 ORDER BY id').fetchall()

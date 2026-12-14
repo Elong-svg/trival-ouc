@@ -215,7 +215,7 @@ def exercise(browser, base):
 
 
 def main():
-    app = create_app({'YX_DEMO': True, 'AMAP_WEB_KEY': '', 'API_KEY': 'local-test'})
+    app = create_app({'YX_DEMO': True, 'YX_TEST_LOGIN': False, 'AMAP_WEB_KEY': '', 'API_KEY': 'local-test'})
     logging.getLogger('werkzeug').setLevel(logging.ERROR)
     server = make_server('127.0.0.1', 0, app, threaded=True)
     threading.Thread(target=server.serve_forever, daemon=True).start()

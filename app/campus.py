@@ -13,11 +13,14 @@ from .campus_actions import Rule, apply, require
 
 campus = Blueprint("campus", __name__, url_prefix="/api/campus")
 ROLES = ('teacher','classroom','parent','operations')
+TEST_LOGINS = {'classroom': ('s1','林小满'), 'parent': ('p1','林小满家长'),
+               'teacher': ('teacher','王老师'), 'operations': ('ops','许老师')}
 
 
 def configure(app, root):
     env = {**dotenv_values(root / '.env.campus'), **os.environ}
     app.config.setdefault('YX_DEMO', env.get('YX_DEMO') == '1')
+    app.config.setdefault('YX_TEST_LOGIN', env.get('YX_TEST_LOGIN') == '1')
     app.config.setdefault('YX_DSN', env.get('YX_DSN'))
     app.config.setdefault('YX_DB_PASSWORD', env.get('YX_DB_PASSWORD'))
     app.register_blueprint(campus)
@@ -87,29 +90,46 @@ def transaction(fn):
     return handler
 
 
+def test_identities(conn):
+    if not current_app.config['YX_TEST_LOGIN']:
+        return {}
+    rows = conn.execute("""SELECT a.id,a.role,a.name FROM accounts a JOIN schools s ON s.id=a.school
+        WHERE s.id=1 AND s.name='中国海洋大学' AND s.class_name='七年级一班'
+        AND a.id=ANY(%s)""", ([uid for uid,_ in TEST_LOGINS.values()],)).fetchall()
+    return {a['role']:a for a in rows if TEST_LOGINS.get(a['role']) == (a['id'],a['name'])}
+
+
 @campus.get('/accounts')
 @transaction
 def accounts(conn, data):
     rows = conn.execute("""SELECT id, role, name FROM accounts WHERE school=1
                            ORDER BY id""").fetchall() if demo() else []
+    samples = test_identities(conn)
+    if samples:
+        return jsonify(accounts=rows, test_logins={role:a['name'] for role,a in samples.items()})
     return jsonify(accounts=rows)
 
 
 @campus.post('/login')
 @transaction
 def login(conn, data):
-    uid = data.get('id')
-    require(isinstance(uid,str) and uid.strip() and '\x00' not in uid, '请输入账号', 400)
-    uid = uid.strip()
-    row = conn.execute('SELECT * FROM accounts WHERE id=%s', (uid,)).fetchone()
-    password = data.get('password')
-    require(row and ((demo() and row['school']==1 and not row['password_hash']) or
-                     (row['password_hash'] and isinstance(password,str) and
-                      check_password_hash(row['password_hash'],password))), '账号或密码错误', 401)
-    require(data.get('role',row['role'])==row['role'], '此账号属于其他工作台，请切换身份后登录', 403)
-    token = secrets.token_urlsafe(32)
+    quick = data.get('mode') == 'test'
+    if quick:
+        require(set(data)=={'mode','role'} and data['role'] in ROLES, '请选择内测身份', 400)
+        row = test_identities(conn).get(data['role'])
+        require(row, '内测登录不可用，请使用账号密码登录', 401)
+    else:
+        uid = data.get('id')
+        require(isinstance(uid,str) and uid.strip() and '\x00' not in uid, '请输入账号', 400)
+        row = conn.execute('SELECT * FROM accounts WHERE id=%s', (uid.strip(),)).fetchone()
+        password = data.get('password')
+        require(row and ((demo() and row['school']==1 and not row['password_hash']) or
+                         (row['password_hash'] and isinstance(password,str) and
+                          check_password_hash(row['password_hash'],password))), '账号或密码错误', 401)
+        require(data.get('role',row['role'])==row['role'], '此账号属于其他工作台，请切换身份后登录', 403)
+    token = ('test.' if quick else '') + secrets.token_urlsafe(32)
     conn.execute('DELETE FROM sessions WHERE expires<now()')
-    conn.execute("INSERT INTO sessions VALUES(%s,%s,now()+interval '12 hours')", (digest(token),uid))
+    conn.execute("INSERT INTO sessions VALUES(%s,%s,now()+interval '12 hours')", (digest(token),row['id']))
     result = dict(token=token, role=row['role'])
     if request.args.get('state') == '1':
         result['state'] = snapshot(conn, identity(conn,token))
@@ -119,6 +139,8 @@ def login(conn, data):
 def identity(conn,token=None):
     if token is None:
         token = request.headers.get('Authorization','').removeprefix('Bearer ')
+    if token.startswith('test.'):
+        require(current_app.config['YX_TEST_LOGIN'], '内测已结束，请使用账号密码登录', 401)
     me = conn.execute("""SELECT a.id,a.school,a.name,a.role,s.name AS org,s.class_name
         FROM sessions t JOIN accounts a ON t.account=a.id JOIN schools s ON a.school=s.id
         WHERE t.token=%s AND t.expires>now()""",(digest(token),)).fetchone()
