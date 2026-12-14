@@ -92,7 +92,7 @@ section,.stats {box-shadow:var(--lift)}
   box-shadow:inset 0 1px 1px #fff3,0 2px 12px #071c3c16
 }
 .cover span {background:#071f4273;padding:5px 11px;border:1px solid #ffffff52;border-radius:99px}
-.cover h2 {font-size:clamp(24px,2.25vw,36px);line-height:1.3;text-shadow:0 1px 7px #11294488}
+.cover h2 {font-size:clamp(24px,2.25vw,36px);line-height:1.3;text-wrap:balance;text-shadow:0 1px 7px #11294488}
 .cover p {font-size:14px;display:flex;align-items:center;gap:6px;text-shadow:0 1px 4px #00192d}
 .cover p svg,.cover span svg {width:16px}
 .cover .white {margin-top:12px;border-radius:99px;box-shadow:0 4px 14px #001e472e}
@@ -308,8 +308,9 @@ thead {background:var(--back)}
   .hub {padding-bottom:25px}
   .explore {grid-template-rows:120px 76px;gap:10px}
   .explore a {min-height:0}
-  .cover.science {background-image:linear-gradient(90deg,#041c3ea8,#05224520),var(--image);background-position:40% center}
-  .cover h2 {max-width:80%}
+  .cover {background-image:linear-gradient(95deg,#062448df,#05254499 62%,#13305033),var(--image)}
+  .cover.science {background-image:linear-gradient(90deg,#041c3eb8,#05224535),var(--image);background-position:40% center}
+  .cover h2 {font-size:clamp(21px,6.25vw,24px);max-width:94%}
   .hub .brand {padding:0;font-size:18px;gap:6px}
   .hub .brand img {width:36px;height:36px}
   .hub .heading {gap:6px}
